@@ -13,6 +13,7 @@ function monthStart(day: string, offset = 0) {
 
 export function DatePicker({ value, onChange }: { value: DateRange; onChange: (range: DateRange) => void }) {
   const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState({ above: false, height: 400 });
   const [draft, setDraft] = useState(value);
   const [cursor, setCursor] = useState(value.start);
   const [selectingEnd, setSelectingEnd] = useState(false);
@@ -27,17 +28,24 @@ export function DatePicker({ value, onChange }: { value: DateRange; onChange: (r
 
   function close() {
     setOpen(false);
-    field.current?.focus();
+    field.current?.focus({ preventScroll: true });
   }
 
   function show() {
     if (open) { close(); return; }
+    const bounds = field.current?.getBoundingClientRect();
+    if (bounds) {
+      const roomAbove = bounds.top - 16;
+      const roomBelow = window.innerHeight - bounds.bottom - 16;
+      const above = roomBelow < 392 && roomAbove > roomBelow;
+      setPlacement({ above, height: Math.max(180, above ? roomAbove : roomBelow) });
+    }
     setDraft(value);
     setCursor(value.start);
     setMonth(monthStart(value.start));
     setSelectingEnd(false);
     setOpen(true);
-    requestAnimationFrame(() => picker.current?.querySelector<HTMLButtonElement>('[tabindex="0"][data-day]')?.focus());
+    requestAnimationFrame(() => picker.current?.querySelector<HTMLButtonElement>('[tabindex="0"][data-day]')?.focus({ preventScroll: true }));
   }
 
   function focusDay(day: string) {
@@ -79,6 +87,11 @@ export function DatePicker({ value, onChange }: { value: DateRange; onChange: (r
     </button>
     <AnimatePresence>
       {open && <motion.div ref={picker} role="dialog" aria-label="Даты поездки" id={id} className="calendar-popover"
+        style={{
+          ...(placement.above ? { top: 'auto', bottom: 'calc(100% + 6px)' } : {}),
+          maxHeight: placement.height,
+          overflowY: 'auto',
+        }}
         initial={reduce ? false : { opacity: 0, y: -5, scale: .985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: reduce ? 0 : -4 }}
         transition={{ duration: reduce ? 0 : .17 }}>
         <div className="calendar-header">
