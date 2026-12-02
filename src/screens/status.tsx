@@ -51,14 +51,6 @@ export function StatusScreen({ trip, inTrip = false, autoTravel = false, onChang
           <div className="detail-row"><IconTile name="plane" /><div><strong>Билет обратно</strong><small>{dateLabel(visibleRange.end, { day: 'numeric', month: 'long' })}, 19:20, Казань им. Тукая → Шереметьево, место 9C</small></div></div>
           {hotel && <div className="detail-row"><IconTile name="hotel" /><div><strong>{hotel.name}</strong><small>Заезд с 14:00, бронь № 48213, {hotel.location}</small></div></div>}
           <div className="detail-row"><IconTile name="doc" /><div><strong>Маршрутные квитанции и ваучер</strong><small>Один PDF для бухгалтерии, в отчёт уже приложили</small></div></div>
-          <div className="travel-tools">
-            <p>Всё уже на почте и в «Мои поездки». Посадочные откроются в Wallet без интернета.</p>
-            <div className="travel-buttons">
-              <Button small tone="secondary" icon="trip-plane" onClick={() => setDialog('tickets')}>Билеты</Button>
-              <Button small tone="secondary" icon="trip-receipt" onClick={() => setDialog('documents')}>Квитанции</Button>
-              <Button small tone="secondary" icon="trip-support" onClick={() => setDialog('support')}>Поддержка</Button>
-            </div>
-          </div>
         </section>}
         <section className="card status-card">
           <div className="status-heading"><h2>Где сейчас заявка</h2></div>
@@ -92,6 +84,14 @@ export function StatusScreen({ trip, inTrip = false, autoTravel = false, onChang
           <small>{editing ? 'Было ' + rub(total) + '. Обмен билетов 900 ₽ уже в сумме. Пока Ирина не ответила, едете ' + dates + '.' : inTrip ? 'Суточные ' + rub(booking(trip).allowance) + ' уже на карте. После поездки отчёт соберём из броней сами.' : 'Если цена вырастет до 10%, доплатим сами. Если больше, спросим Ирину.'}</small>
           {editing && <><Button className="block" disabled={!changeReason.trim()} onClick={() => { onChange(changeReason.trim()); setEditing(false); }}>Отправить запрос</Button><Button tone="ghost" onClick={() => setEditing(false)}>Не менять</Button></>}
         </section>
+        {inTrip && <section className="card travel-tools" aria-label="Билеты и документы">
+          <p>Всё уже на почте и в «Мои поездки». Посадочные откроются в Wallet без интернета.</p>
+          <div className="travel-buttons">
+            <Button small tone="secondary" icon="trip-plane" onClick={() => setDialog('tickets')}>Билеты</Button>
+            <Button small tone="secondary" icon="trip-receipt" onClick={() => setDialog('documents')}>Квитанции</Button>
+            <Button small tone="secondary" icon="trip-support" aria-label="Чат поддержки" onClick={() => setDialog('support')} />
+          </div>
+        </section>}
         {!inTrip && <div className="actions status-actions"><Button tone="secondary" icon="support" onClick={() => setDialog('support')}>Чат поддержки</Button><Button tone="destructive" icon="withdraw" onClick={() => setDialog('withdraw')}>Отозвать</Button></div>}
         {(changed || trip.status === 'approved') && !inTrip && <ButtonLink to="/in-trip" tone="ghost">Открыть поездку</ButtonLink>}
       </aside>

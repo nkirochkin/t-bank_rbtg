@@ -568,10 +568,16 @@ textarea { min-height: 72px; width: 100%; resize: vertical; border-radius: 12px;
 .travel-card { display: grid; gap: 16px; }
 .travel-card > .detail-row { gap: 12px; }
 .travel-card > .detail-row small { line-height: 16px; }
-.travel-tools { display: grid; gap: 12px; padding: 16px; border: 2px solid #f4f6fa; border-radius: 16px; }
-.travel-tools p { font-size: 13px; line-height: 16px; }
-.travel-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.travel-buttons .button { padding-inline: 8px; white-space: nowrap; }
+.travel-tools { display: grid; gap: 16px; }
+.travel-tools p { font-size: 13px; line-height: 17px; }
+.travel-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) 36px; gap: 8px; }
+.travel-buttons .button { min-width: 0; padding-inline: 5px; gap: 6px; white-space: nowrap; }
+.travel-buttons .icon { width: 16px; height: 16px; }
+
+@media (max-width: 900px) {
+  .in-trip-screen .status-columns { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .in-trip-screen .status-columns > aside { grid-row: 1; }
+}
 
 @media (min-width: 1168px) {
   .flight-footer small { white-space: nowrap; font-size: 12px; }
@@ -582,8 +588,6 @@ textarea { min-height: 72px; width: 100%; resize: vertical; border-radius: 12px;
   .hotel-map { width: min(100%, 480px); }
   .columns:not(.hotel-columns) { column-gap: 16px; }
   .status-actions .button { min-width: max-content; }
-  .travel-buttons { grid-template-columns: repeat(3, auto); }
-  .travel-buttons .button { padding-inline: 6px; font-size: 13px; }
 }
 @media (max-width: 960px) and (min-width: 721px) {
   .hotel-columns > aside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .75fr); align-items: start; }
@@ -609,7 +613,6 @@ textarea { min-height: 72px; width: 100%; resize: vertical; border-radius: 12px;
   .ticket .ticket-date { padding-left: 14px; }
   .hotel-map { min-height: 290px; width: min(100%, 460px); margin-inline: auto; }
   .role-switch { top: 92px; }
-  .travel-buttons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 420px) {
   .header nav { gap: 14px; }
@@ -620,8 +623,4 @@ textarea { min-height: 72px; width: 100%; resize: vertical; border-radius: 12px;
   .ticket-route strong { font-size: 14px; line-height: 20px; }
   .ticket small { font-size: 11px; }
   .ticket-end { font-size: 12px; }
-  .travel-tools { padding: 10px; }
-  .travel-buttons { gap: 4px; }
-  .travel-buttons .button { font-size: 11px; gap: 4px; }
-  .travel-buttons .icon { width: 13px; height: 13px; }
 }
