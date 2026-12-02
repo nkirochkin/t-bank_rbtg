@@ -1,15 +1,22 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { Banner, Breadcrumbs, Button, Checkbox, Chip, Icon, IconTile, Modal, Progress, Terms } from '../components/ui';
-import { booking, flightLimit, flights, flightTotal, goals, hotelNightLimit, hotels, rub, type Trip } from '../data/trip';
+import { booking, flightLimit, flightTotal, goals, hotelNightLimit, hotels, rub, type Trip } from '../data/trip';
 
+import { FlightTickets } from '../components/FlightTickets';
 import { DatePicker } from '../components/DatePicker';
-import { dateLabel, daysLabel, formatRange, nightsLabel } from '../data/calendar';
+import { daysLabel, formatRange, nightsLabel } from '../data/calendar';
 
 type UpdateTrip = (update: Partial<Trip>) => void;
 
 export function Hero({ trip, update, onSubmit }: { trip: Trip; update: UpdateTrip; onSubmit: () => void }) {
+  const reduce = useReducedMotion();
+  const entrance = (delay: number, y: number, scale = 1) => ({
+    initial: reduce ? false as const : { opacity: 0, y, scale },
+    animate: { opacity: 1, y: 0, scale: 1 },
+    transition: { duration: reduce ? 0 : .65, delay: reduce ? 0 : delay, ease: 'easeOut' as const },
+  });
   const [city, setCity] = useState('Казань');
   const [cityOpen, setCityOpen] = useState(false);
   const [invalid, setInvalid] = useState(false);
@@ -31,9 +38,9 @@ export function Hero({ trip, update, onSubmit }: { trip: Trip; update: UpdateTri
   return <main className="hero">
     <div className="hero-sky" aria-hidden="true"><div className="hero-clouds" /></div>
     <div className="hero-content">
-      <h1>Куда поедем?</h1>
-      <p>Город, даты и цель. Билеты и отель сервис подберет сам, в пределах лимитов компании.</p>
-      <form className="hero-form" onSubmit={submit}>
+      <motion.h1 {...entrance(.12, 28)}>Куда поедем?</motion.h1>
+      <motion.p {...entrance(.28, 20)}>Город, даты и цель. Билеты и отель сервис подберет сам, в пределах лимитов компании.</motion.p>
+      <motion.form className="hero-form" onSubmit={submit} {...entrance(.43, 32, .97)}>
         <div className="city-field" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setCityOpen(false); }}>
           <label className="field field-city" data-invalid={invalid || undefined}>
             <span>Куда</span>
@@ -64,7 +71,7 @@ export function Hero({ trip, update, onSubmit }: { trip: Trip; update: UpdateTri
           <div className="chips">{goals.map((goal) => <Chip key={goal} selected={trip.goal === goal} onClick={() => update({ goal })}>{goal}</Chip>)}</div>
         </fieldset>
         <Button type="submit" className="block">Собрать поездку</Button>
-      </form>
+      </motion.form>
     </div>
   </main>;
 }
@@ -84,30 +91,34 @@ const loadingSteps = [
   ['Сверяем с лимитами', 'Чтобы потом ничего не пришлось объяснять'],
 ];
 
-export function Timeline({ steps, active }: { steps: { title: string; description: string }[]; active: number }) {
+export function Timeline({ steps, active, revealing = false }: { steps: { title: string; description: string }[]; active: number; revealing?: boolean }) {
   const reduce = useReducedMotion();
   return <ol className="timeline">
-    {steps.map(({ title, description }, index) => <li key={title} className={index < active ? 'done' : index === active ? 'current' : 'upcoming'}>
-      <span className="step-marker" aria-hidden="true"><AnimatePresence initial={false}>
-        {index < active && <motion.span className="step-check" initial={{ opacity: 0, scale: reduce ? 1 : .65 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}><Icon name="check" /></motion.span>}
-      </AnimatePresence></span>
-      <div><strong>{title}</strong><small>{description}</small></div>
-    </li>)}
+    {steps.map(({ title, description }, index) => {
+      const state = index < active ? 'done' : index === active ? 'current' : 'upcoming';
+      return <motion.li key={title} className={state} initial={false}
+        animate={{ opacity: revealing && index > active && !reduce ? .38 : 1 }} transition={{ duration: reduce ? 0 : .42 }}>
+        <span className="step-marker" aria-hidden="true">
+          <motion.span className="step-check" initial={false} animate={{ opacity: index < active ? 1 : 0 }} transition={{ duration: reduce ? 0 : .36 }}><Icon name="check" /></motion.span>
+        </span>
+        <div><strong>{title}</strong><small>{description}</small></div>
+      </motion.li>;
+    })}
   </ol>;
 }
 
 export function Loading({ trip, onDone }: { trip: Trip; onDone: () => void }) {
   const [active, setActive] = useState(0);
   useEffect(() => {
-    const timers = [450, 1050, 1700].map((delay, index) => window.setTimeout(() => setActive(index + 1), delay));
-    const done = window.setTimeout(onDone, 2450);
+    const timers = [540, 1150, 1780, 2280].map((delay, index) => window.setTimeout(() => setActive(index + 1), delay));
+    const done = window.setTimeout(onDone, 2750);
     return () => { timers.forEach((timer) => window.clearTimeout(timer)); window.clearTimeout(done); };
   }, [onDone]);
   return <main className="container">
     <ScreenTitle title="Собираем поездку" subtitle="Ищем рейсы и отели, сверяем с лимитами компании." />
     <div className="columns booking-columns">
       <div className="stack">
-        <section className="card" aria-live="polite" aria-label="Подбор поездки"><Timeline active={active} steps={loadingSteps.map(([title, description], index) => ({ title: index === 0 ? title + ' на ' + formatRange(trip.range) : title, description }))} /></section>
+        <section className="card" aria-live="polite" aria-label="Подбор поездки"><Timeline revealing active={active} steps={loadingSteps.map(([title, description], index) => ({ title: index === 0 ? title + ' на ' + formatRange(trip.range) : title, description }))} /></section>
         <div className="card skeleton-ticket" aria-hidden="true"><i /><div><i /><i /><i /></div><i /></div>
         <div className="card skeleton-ticket" aria-hidden="true"><i /><div><i /><i /><i /></div><i /></div>
       </div>
@@ -156,17 +167,15 @@ export function TripReady({ trip, update, onReview }: { trip: Trip; update: Upda
       <div className="stack">
         <section className="card">
           <div className="card-heading"><IconTile name="plane" /><h2>Перелёты</h2><strong>{rub(flightTotal)}</strong></div>
-          <div className="tickets">{flights.map((flight, index) => <div className="ticket" key={flight.date}>
-            <div><small>{dateLabel(index ? trip.range.end : trip.range.start, { weekday: 'short' })}</small><strong>{dateLabel(index ? trip.range.end : trip.range.start, { day: 'numeric', month: 'short' })}</strong></div><div><strong>{flight.time}</strong><small>{flight.route}, 1 ч 35 мин, эконом</small></div><span>{rub(flight.price)}</span>
-          </div>)}</div>
-          <div className="card-footer"><small>Прилёт до начала рабочего дня, вылет после последней встречи</small><Button small tone="secondary" onClick={() => setEditFlight(true)}>Заменить</Button></div>
+          <FlightTickets range={trip.range} />
+          <div className="card-footer flight-footer"><small>Прилёт до начала рабочего дня, вылет после последней встречи</small><Button small tone="secondary" onClick={() => setEditFlight(true)}>Заменить</Button></div>
         </section>
         <section className="card">
           <div className="card-heading"><IconTile name="hotel" />
             <div><h2>{hotel ? hotel.name + (hotel.stars ? ', ' + hotel.stars + '★' : '') : 'Отель не нужен'}</h2><small>{hotel ? hotel.location : 'Отметьте причину, её увидит руководитель'}</small></div>
             {hotel ? <div className="price-right"><strong>{rub(lodging)}</strong><small>{rub(hotel.price)} за ночь</small></div> : <Button small tone="secondary" onClick={() => update({ hotelId: savedHotelId, hotelReason: '', note: '' })}>Вернуть отель</Button>}
           </div>
-          {hotel ? <div className="card-footer"><small>{over ? 'Отель дороже лимита. Ирина увидит причину.' : 'Ближайший к встрече отель с завтраком в рамках лимита'}</small>
+          {hotel ? <div className="card-footer"><small>{over ? 'Отель дороже лимита. Ирина увидит причину.' : hotel.id === 'azimut' ? 'Ближайший к встрече отель с завтраком в рамках лимита' : 'Отель укладывается в лимит'}</small>
             <div className="actions"><Button small tone="secondary" onClick={() => { setSavedHotelId(hotel.id); update({ hotelId: null, hotelReason: '', note: '' }); }}>Отель не нужен</Button><Link className="button secondary small" to="/hotels">Заменить</Link></div>
           </div> : <div className="chips hotel-reasons">{['Живу у знакомых или родных', 'Жильё даёт принимающая сторона', 'Другое'].map((option) => <button type="button" className="chip" key={option} aria-pressed={trip.hotelReason === option} onClick={() => update({ hotelReason: option })}>{option}</button>)}</div>}
         </section>
@@ -179,7 +188,7 @@ export function TripReady({ trip, update, onReview }: { trip: Trip; update: Upda
       </aside>
     </div>
     {editFlight && <Modal title="Перелёты" onClose={() => setEditFlight(false)}>
-      <p>Доступные рейсы на {formatRange(trip.range)} уже в подборке.</p><Button className="block" onClick={() => setEditFlight(false)}>Оставить эти рейсы</Button>
+      <p>Доступные рейсы на {formatRange(trip.range)} уже в подборке.</p><FlightTickets range={trip.range} /><Button className="block" onClick={() => setEditFlight(false)}>Оставить эти рейсы</Button>
     </Modal>}
   </main>;
 }
@@ -192,7 +201,7 @@ export function Review({ trip, update, onSend }: { trip: Trip; update: UpdateTri
       <div className="stack">
         <section className="card review-card">
           <h2>Что в поездке</h2>
-          {flights.map((flight, index) => <div className="detail-row" key={flight.date}><IconTile name="plane" /><div><strong>{flight.title}</strong><small>{dateLabel(index ? trip.range.end : trip.range.start, { weekday: 'long', day: 'numeric', month: 'long' })}, эконом с багажом</small></div><strong>{rub(flight.price)}</strong></div>)}
+          <FlightTickets range={trip.range} />
           <div className="detail-row"><IconTile name="hotel" /><div><strong>{hotel?.name ?? 'Отель не нужен'}</strong><small>{hotel ? nightsLabel(nights) + ', ' + hotel.location : trip.hotelReason}</small></div><strong>{rub(lodging)}</strong></div>
           <div className="detail-row"><IconTile name="wallet" /><div><strong>Суточные</strong><small>{daysLabel(days)} по 700 ₽, начислим на карту после согласования</small></div><strong>{rub(allowance)}</strong></div>
         </section>

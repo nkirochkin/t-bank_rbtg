@@ -1,6 +1,6 @@
 import { initialTrip, type Trip } from './trip';
 
-export type SavedTrip = { id: string; trip: Trip; changeReason: string };
+export type SavedTrip = { id: string; trip: Trip; changeReason: string; autoTravelAt?: number; inTrip?: boolean };
 export type DemoState = {
   draft: Trip;
   selectedId: string | null;

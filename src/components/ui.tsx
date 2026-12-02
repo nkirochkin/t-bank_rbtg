@@ -7,8 +7,10 @@ export function Icon({ name, className = '' }: { name: string; className?: strin
 }
 
 export function Header({ hero = false, onReset }: { hero?: boolean; onReset: () => void }) {
+  const reduce = useReducedMotion();
   return (
-    <header className={'header' + (hero ? ' header-hero' : '')}>
+    <motion.header initial={hero && !reduce ? { opacity: 0, y: -12 } : false} animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: reduce ? 0 : .55, ease: 'easeOut' }} className={'header' + (hero ? ' header-hero' : '')}>
       <Link to="/" className="brand" onClick={onReset}>
         <span className="brand-mark"><Icon name="briefcase" /></span>Т-Чемоданы
       </Link>
@@ -19,9 +21,9 @@ export function Header({ hero = false, onReset }: { hero?: boolean; onReset: () 
       </nav>
       <div className="profile">
         <div><strong>Антон Мекрюгоров</strong><small>Продуктовый дизайнер</small></div>
-        <img src="/art/avatar.jpg" alt="" width="40" height="40" />
+        <span className="profile-avatar"><img src="/art/avatar.jpg" alt="" width="40" height="40" /></span>
       </div>
-    </header>
+    </motion.header>
   );
 }
 

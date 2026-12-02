@@ -4,16 +4,17 @@ import { Link } from 'react-router-dom';
 import { Banner, Breadcrumbs, Button, ButtonLink, Disclosure, Icon, IconTile, Modal, RoleSwitch } from '../components/ui';
 import { dateLabel, daysLabel, formatRange, nightsLabel, shiftRange } from '../data/calendar';
 import { booking, dateChangeFee, rub, type Trip } from '../data/trip';
+import { FlightTickets } from '../components/FlightTickets';
 import { Timeline } from './booking';
 
-export function StatusScreen({ trip, inTrip = false, onChange, onWithdraw }: { trip: Trip; inTrip?: boolean; onChange: (reason: string) => void; onWithdraw: () => void }) {
+export function StatusScreen({ trip, inTrip = false, autoTravel = false, onChange, onWithdraw }: { trip: Trip; inTrip?: boolean; autoTravel?: boolean; onChange: (reason: string) => void; onWithdraw: () => void }) {
   const { hotel, total, days, nights } = booking(trip);
   const dates = formatRange(trip.range);
   const nextRange = shiftRange(trip.range);
   const changedDates = formatRange(nextRange);
   const visibleRange = trip.status === 'changed' ? nextRange : trip.range;
   const reduce = useReducedMotion();
-  const [dialog, setDialog] = useState<'withdraw' | 'support' | 'documents'>();
+  const [dialog, setDialog] = useState<'withdraw' | 'support' | 'tickets' | 'documents' | 'booking'>();
   const [editing, setEditing] = useState(false);
   const [changeReason, setChangeReason] = useState('Встречу перенесли на четверг');
   const pending = trip.status === 'sent';
@@ -26,9 +27,9 @@ export function StatusScreen({ trip, inTrip = false, onChange, onWithdraw }: { t
   const steps = [
     { title: 'Заявка отправлена', description: 'Сегодня, 14:32' },
     { title: pending || returned ? 'Согласование руководителя' : 'Согласовано руководителем', description: returned ? trip.managerComment : pending ? 'Ирина проверяет заявку' : 'Сегодня, 14:40' },
-    { title: 'Бронирование', description: changePending || inTrip || changed ? 'Билеты и отель забронированы' : 'Обычно занимает около 15 минут' },
-    { title: 'Билеты и ваучер', description: 'Пришлём на почту и в «Мои поездки»' },
-    { title: 'Поездка', description: bookedDates + ', Казань' },
+    { title: 'Бронирование', description: changePending || inTrip || changed ? hotel ? 'Билеты и отель забронированы' : 'Билеты забронированы' : 'Обычно занимает около 15 минут' },
+    { title: hotel ? 'Билеты и ваучер' : 'Билеты', description: inTrip ? 'Пришли на почту и сюда' : 'Пришлём на почту и в «Мои поездки»' },
+    { title: 'Поездка', description: inTrip ? 'Сейчас, до ' + dateLabel(visibleRange.end, { day: 'numeric', month: 'long' }) : bookedDates + ', Казань' },
     { title: 'Отчёт', description: 'Соберём из броней сами, останется подтвердить' },
   ];
 
@@ -37,23 +38,30 @@ export function StatusScreen({ trip, inTrip = false, onChange, onWithdraw }: { t
     changed ? 'Выкупили по новым датам, как согласовала Ирина' :
     changePending ? 'Поездка пока остаётся на ' + dates :
     returned ? 'Ирина оставила комментарий к заявке' :
-    pending ? 'Обычно отвечают за 3 часа. Напишем, как только будет решение' : 'Бронируем билеты и отель, обычно минут 15';
+    pending ? autoTravel ? 'В демо статус обновится через несколько секунд' : 'Обычно отвечают за 3 часа. Напишем, как только будет решение' : 'Бронируем билеты и отель, обычно минут 15';
 
-  return <main className="container status-screen">
+  return <main className={'container status-screen' + (inTrip ? ' in-trip-screen' : '')}>
     <Breadcrumbs>Казань, {bookedDates}</Breadcrumbs>
     {!inTrip && <RoleSwitch />}
     <div className="columns status-columns">
       <div className="stack">
-        {inTrip && <section className="card review-card">
+        {inTrip && <section className="card travel-card">
           <h2>В дорогу</h2>
           <div className="detail-row"><IconTile name="plane" /><div><strong>Билет туда</strong><small>{dateLabel(visibleRange.start, { day: 'numeric', month: 'long' })}, 07:40, Шереметьево → Казань им. Тукая, место 12A</small></div></div>
           <div className="detail-row"><IconTile name="plane" /><div><strong>Билет обратно</strong><small>{dateLabel(visibleRange.end, { day: 'numeric', month: 'long' })}, 19:20, Казань им. Тукая → Шереметьево, место 9C</small></div></div>
           {hotel && <div className="detail-row"><IconTile name="hotel" /><div><strong>{hotel.name}</strong><small>Заезд с 14:00, бронь № 48213, {hotel.location}</small></div></div>}
           <div className="detail-row"><IconTile name="doc" /><div><strong>Маршрутные квитанции и ваучер</strong><small>Один PDF для бухгалтерии, в отчёт уже приложили</small></div></div>
-          <div className="actions"><Button tone="secondary" onClick={() => setDialog('documents')}>Билеты</Button><Button tone="secondary" onClick={() => setDialog('documents')}>Квитанции</Button><Button tone="secondary" icon="support" onClick={() => setDialog('support')}>Поддержка</Button></div>
+          <div className="travel-tools">
+            <p>Всё уже на почте и в «Мои поездки». Посадочные откроются в Wallet без интернета.</p>
+            <div className="travel-buttons">
+              <Button small tone="secondary" icon="trip-plane" onClick={() => setDialog('tickets')}>Билеты</Button>
+              <Button small tone="secondary" icon="trip-receipt" onClick={() => setDialog('documents')}>Квитанции</Button>
+              <Button small tone="secondary" icon="trip-support" onClick={() => setDialog('support')}>Поддержка</Button>
+            </div>
+          </div>
         </section>}
         <section className="card status-card">
-          <div className="status-heading"><h2>Где сейчас заявка</h2><small>№ К-2412</small></div>
+          <div className="status-heading"><h2>Где сейчас заявка</h2></div>
           <Timeline active={inTrip ? 4 : pending || returned ? 1 : changePending || changed ? 3 : 2} steps={steps} />
         </section>
         <Disclosure title="История заявки" description="Кто, когда и что сделал с заявкой. Записи не редактируются">
@@ -73,18 +81,18 @@ export function StatusScreen({ trip, inTrip = false, onChange, onWithdraw }: { t
         {returned && <section className="card compact"><h2>Комментарий Ирины</h2><p>{trip.managerComment}</p><ButtonLink to="/review" tone="primary">Исправить заявку</ButtonLink></section>}
         <section className="card itinerary">
           <h2>Казань, {bookedDates}</h2>
-          <div className="detail-row"><IconTile name="plane" /><div><strong>Перелёты</strong><small>2 рейса, эконом</small></div>{trip.status === 'approved' && !inTrip && <button className="edit-icon" type="button" aria-label="Изменить даты поездки" aria-expanded={editing} onClick={() => setEditing(!editing)}><Icon name="edit" /></button>}</div>
+          <div className="detail-row"><IconTile name="plane" /><div><strong>Перелёты</strong><small>2 рейса, эконом</small></div>{inTrip && <button className="edit-icon" type="button" aria-label="Изменить билеты" onClick={() => setDialog('booking')}><Icon name="edit" /></button>}{trip.status === 'approved' && !inTrip && <button className="edit-icon" type="button" aria-label="Изменить даты поездки" aria-expanded={editing} onClick={() => setEditing(!editing)}><Icon name="edit" /></button>}</div>
           <AnimatePresence initial={false}>{editing && <motion.div className="inline-reveal" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}><div className="inline-change">
             <label><small>Новые даты</small><span>{changedDates}, {daysLabel(days)}</span></label>
             <label><small>Причина для руководителя</small><textarea value={changeReason} onChange={(event) => setChangeReason(event.target.value)} /></label>
           </div></motion.div>}</AnimatePresence>
-          <div className="detail-row"><IconTile name="hotel" /><div><strong>Отель</strong><small>{hotel ? hotel.name + ', ' + nightsLabel(nights) : 'Не нужен'}</small></div></div>
+          <div className="detail-row"><IconTile name="hotel" /><div><strong>Отель</strong><small>{hotel ? hotel.name + ', ' + nightsLabel(nights) : 'Не нужен'}</small></div>{inTrip && hotel && <button className="edit-icon" type="button" aria-label="Изменить бронь отеля" onClick={() => setDialog('booking')}><Icon name="edit" /></button>}</div>
           <div className="detail-row"><IconTile name="wallet" /><div><strong>Суточные</strong><small>{daysLabel(days)}</small></div></div>
           <div className="itinerary-total"><span>Поездка</span><strong>{rub(editing ? total + dateChangeFee : price)}</strong></div>
-          <small>{editing ? 'Было ' + rub(total) + '. Обмен билетов 900 ₽ уже в сумме. Пока Ирина не ответила, едете ' + dates + '.' : inTrip ? 'Суточные уже на карте. После поездки отчёт соберём из броней сами.' : 'Если цена вырастет до 10%, доплатим сами. Если больше, спросим Ирину.'}</small>
+          <small>{editing ? 'Было ' + rub(total) + '. Обмен билетов 900 ₽ уже в сумме. Пока Ирина не ответила, едете ' + dates + '.' : inTrip ? 'Суточные ' + rub(booking(trip).allowance) + ' уже на карте. После поездки отчёт соберём из броней сами.' : 'Если цена вырастет до 10%, доплатим сами. Если больше, спросим Ирину.'}</small>
           {editing && <><Button className="block" disabled={!changeReason.trim()} onClick={() => { onChange(changeReason.trim()); setEditing(false); }}>Отправить запрос</Button><Button tone="ghost" onClick={() => setEditing(false)}>Не менять</Button></>}
         </section>
-        <div className="actions status-actions"><Button tone="secondary" icon="support" onClick={() => setDialog('support')}>Чат поддержки</Button>{!inTrip && <Button tone="destructive" icon="withdraw" onClick={() => setDialog('withdraw')}>Отозвать</Button>}</div>
+        {!inTrip && <div className="actions status-actions"><Button tone="secondary" icon="support" onClick={() => setDialog('support')}>Чат поддержки</Button><Button tone="destructive" icon="withdraw" onClick={() => setDialog('withdraw')}>Отозвать</Button></div>}
         {(changed || trip.status === 'approved') && !inTrip && <ButtonLink to="/in-trip" tone="ghost">Открыть поездку</ButtonLink>}
       </aside>
     </div>
@@ -92,7 +100,9 @@ export function StatusScreen({ trip, inTrip = false, onChange, onWithdraw }: { t
       <p>Заявка исчезнет из списка на согласовании.</p><Button className="block" tone="destructive" icon="withdraw" onClick={onWithdraw}>Отозвать заявку</Button>
     </Modal>}
     {dialog === 'support' && <Modal title="Чат поддержки" onClose={() => setDialog(undefined)}><p>Чат поддержки доступен в рабочей версии сервиса.</p></Modal>}
-    {dialog === 'documents' && <Modal title="Документы поездки" onClose={() => setDialog(undefined)}><p>Маршрутные квитанции и ваучер появятся после выкупа билетов. В демо показаны данные поездки.</p></Modal>}
+    {dialog === 'tickets' && <Modal title="Билеты" onClose={() => setDialog(undefined)}><FlightTickets range={visibleRange} boarding /></Modal>}
+    {dialog === 'documents' && <Modal title="Квитанции поездки" onClose={() => setDialog(undefined)}><p>Казань, {bookedDates}</p><p>Билеты и {hotel ? 'ваучер отеля' : 'маршрутные квитанции'} приложены к отчёту.</p><p>Сумма поездки — {rub(price)}.</p></Modal>}
+    {dialog === 'booking' && <Modal title="Изменить бронирование" onClose={() => setDialog(undefined)}><p>После выкупа билетов изменить поездку поможет поддержка.</p><Button icon="trip-support" tone="secondary" onClick={() => setDialog('support')}>Чат поддержки</Button></Modal>}
   </main>;
 }
 

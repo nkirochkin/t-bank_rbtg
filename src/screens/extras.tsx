@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Button, ButtonLink, Chip, Icon, IconTile, Modal } from '../components/ui';
 import { countLabel, formatRange, nightsLabel, shiftRange } from '../data/calendar';
 import { type SavedTrip } from '../data/ledger';
 import { booking, dateChangeFee, hotelNightLimit, hotels, rub, type Trip } from '../data/trip';
+import { HotelMap } from '../components/HotelMap';
 import { ScreenTitle } from './booking';
 
 type Hotel = (typeof hotels)[number];
@@ -12,6 +13,10 @@ const filters = ['Ближе к встрече', 'Дешевле', 'С завт�
 
 export function HotelPicker({ trip, onChoose }: { trip: Trip; onChoose: (id: string, reason: string) => void }) {
   const [sort, setSort] = useState<(typeof filters)[number]>('Ближе к встрече');
+  const [focusedHotel, setFocusedHotel] = useState(trip.hotelId);
+  const [showExpensive, setShowExpensive] = useState(false);
+  const cards = useRef<Record<string, HTMLElement | null>>({});
+  const reduce = useReducedMotion();
   const [confirmation, setConfirmation] = useState<Hotel>();
   const [reason, setReason] = useState('');
   const current = booking(trip);
@@ -29,15 +34,15 @@ export function HotelPicker({ trip, onChoose }: { trip: Trip; onChoose: (id: str
   }
 
   function hotelCard(hotel: Hotel) {
-    const selected = trip.hotelId === hotel.id;
-    return <article className={'hotel-card card' + (selected ? ' hotel-selected' : '')} key={hotel.id}>
+    const selected = focusedHotel === hotel.id;
+    return <article className={'hotel-card card' + (selected ? ' hotel-selected' : '')} key={hotel.id} ref={(node) => { cards.current[hotel.id] = node; }}>
       <img className="hotel-photo" src={'/art/' + hotel.id + '.jpg'} alt="" />
       <div className="hotel-copy">
         <h2>{hotel.name} {hotel.stars && <span className="stars">{'★'.repeat(hotel.stars)}</span>}</h2>
         <span className="rating">★ {hotel.rating}</span>
         <div className="hotel-meta"><div className="chips">{hotel.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}</div><small><Icon name="pin" />{hotel.location}</small></div>
       </div>
-      <div className="hotel-price"><strong>{rub(hotel.price)}</strong><small>{rub(hotel.price * current.nights)} за {nightsLabel(current.nights)}</small><Button small tone="secondary" onClick={() => choose(hotel)}>{selected ? 'Выбрано' : 'Выбрать'}</Button></div>
+      <div className="hotel-price"><strong>{rub(hotel.price)}</strong><small>{rub(hotel.price * current.nights)} за {nightsLabel(current.nights)}</small><Button small tone="secondary" onClick={() => choose(hotel)}>{trip.hotelId === hotel.id ? 'Выбрано' : 'Выбрать'}</Button></div>
     </article>;
   }
 
@@ -46,22 +51,22 @@ export function HotelPicker({ trip, onChoose }: { trip: Trip; onChoose: (id: str
     <ScreenTitle title="Выберите отель" subtitle={'Казань, ' + nightsLabel(current.nights) + ', ' + formatRange(trip.range) + '. Сначала ближайшие к месту встречи'}>
       <Link to="/trip">Новая поездка</Link><Icon name="separator" />Выбор отеля
     </ScreenTitle>
-    <div className="columns booking-columns">
+    <div className="columns booking-columns hotel-columns">
       <div className="stack">
         <div className="chips">{filters.map((filter) => <Chip key={filter} selected={sort === filter} onClick={() => setSort(filter)}>{filter}</Chip>)}</div>
         {options.map(hotelCard)}
-        {expensive && sort !== 'Только в лимите' && <details className="hotel-extra">
+        {expensive && sort !== 'Только в лимите' && <details className="hotel-extra" open={showExpensive} onToggle={(event) => setShowExpensive(event.currentTarget.open)}>
           <summary className="card"><span><strong>Ещё 1 отель ближе к встрече, но дороже лимита</strong><small>Взять его можно, понадобится причина для руководителя</small></span><Icon name="chevron" /></summary>
           {hotelCard(expensive)}
         </details>}
       </div>
       <aside className="stack">
-        <div className="hotel-map" aria-label="Отели рядом с офисом">
-          <span className="office-radius" />
-          <span className="map-office">Офис</span>
-          {hotels.map((hotel) => <button type="button" key={hotel.id} className={'map-pin pin-' + hotel.id} aria-pressed={trip.hotelId === hotel.id} aria-label={hotel.name + ', ' + rub(hotel.price)} onClick={() => choose(hotel)}>{rub(hotel.price)}</button>)}
-          <small>Пунктир: 10 минут пешком от офиса</small>
-        </div>
+        <HotelMap selected={focusedHotel} markers={expensive && sort !== 'Только в лимите' && sort !== 'С завтраком' ? [...options, expensive] : options}
+          onSelect={(id) => {
+            setFocusedHotel(id);
+            if (id === expensive?.id) setShowExpensive(true);
+            requestAnimationFrame(() => cards.current[id]?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }));
+          }} />
         <section className="card summary"><div className="summary-line"><span>Поездка сейчас</span><strong>{rub(current.total)}</strong></div><div className="limit"><div><span>Отель</span><strong>{rub(current.lodging).replace(' ₽', '')} из {rub(hotelNightLimit * current.nights)}</strong></div><progress value={Math.min(current.lodging, hotelNightLimit * current.nights)} max={hotelNightLimit * current.nights} aria-label="Лимит на отель" /></div></section>
       </aside>
     </div>
@@ -103,8 +108,8 @@ export function Trips({ saved, onOpen, onNew }: { saved: SavedTrip[]; onOpen: (i
   const [details, setDetails] = useState<TripCard>();
   const [reportConfirmed, setReportConfirmed] = useState(() => { try { return localStorage.getItem('t-chemodany-minsk-report') === 'confirmed'; } catch { return false; } });
   const reduce = useReducedMotion();
-  const live: TripCard[] = saved.map(({ id, trip }) => ({
-    ...stages[trip.status], id, group: 'Активные', city: 'Казань',
+  const live: TripCard[] = saved.map(({ id, trip, inTrip }) => ({
+    ...(inTrip ? { label: 'В поездке', tone: 'green', step: 3, note: 'Билеты и ваучер в карточке поездки' } : stages[trip.status]), id, group: 'Активные', city: 'Казань',
     details: formatRange(trip.status === 'changed' ? shiftRange(trip.range) : trip.range) + ', ' + trip.goal.toLowerCase(),
     amount: booking(trip).total + (trip.status === 'changed' ? dateChangeFee : 0), action: 'Открыть',
   }));

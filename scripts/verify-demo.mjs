@@ -57,6 +57,40 @@ try {
   assert.equal(await terms.getAttribute('aria-expanded'), 'true');
   await terms.click();
   assert.equal(await terms.getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.locator('.ticket').count(), 2);
+  assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'), '/favicon.svg');
+  await page.getByRole('link', { name: 'Заменить', exact: true }).click();
+  await page.getByRole('heading', { name: 'Выберите отель' }).waitFor();
+  await page.getByRole('button', { name: 'Приблизить карту' }).click();
+  assert.equal(await page.locator('.map-surface').getAttribute('data-zoomed'), 'true');
+  await page.getByRole('button', { name: 'Отдалить карту' }).click();
+  await page.getByRole('button', { name: /^Татарстан, 3/ }).click();
+  assert.match(page.url(), /\/hotels$/u);
+  const hotel = page.locator('.hotel-selected').filter({ hasText: 'Татарстан' });
+  await hotel.waitFor();
+  await hotel.getByRole('button', { name: 'Выбрать', exact: true }).click();
+  await page.getByRole('heading', { name: 'Поездка в Казань собрана' }).waitFor();
+  await page.getByRole('checkbox', { name: 'Ознакомлен с условиями командировки' }).check();
+  await page.getByRole('button', { name: 'Отправить на согласование' }).click();
+  await page.getByRole('heading', { name: 'Проверьте и отправьте' }).waitFor();
+  await page.getByRole('button', { name: 'Отправить на согласование' }).click();
+  await page.getByRole('heading', { name: 'На согласовании' }).waitFor();
+  await page.getByRole('heading', { name: 'Вы в поездке' }).waitFor({ timeout: 8000 });
+  assert.match(page.url(), /\/in-trip$/u);
+  assert.equal(await page.getByText('№ К-2412').count(), 0);
+  await page.getByRole('button', { name: 'Билеты', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Билеты' }).waitFor();
+  assert.equal(await page.locator('dialog .ticket').count(), 2);
+  await page.keyboard.press('Escape');
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 820 });
+    for (const path of ['/', '/trip', '/review', '/hotels', '/in-trip', '/trips', '/rules']) {
+      await page.goto('http://127.0.0.1:4173' + path);
+      await page.locator('main').waitFor();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      assert.ok(overflow <= 1, path + ' overflows by ' + overflow + ' px at ' + width + ' px');
+    }
+  }
   assert.deepEqual(errors, []);
   console.log('Employee, manager, approval and date-change screens verified.');
 } finally {
