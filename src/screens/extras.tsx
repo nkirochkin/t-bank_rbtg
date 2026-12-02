@@ -1,12 +1,13 @@
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Button, ButtonLink, Chip, Icon, IconTile, Modal } from '../components/ui';
 import { countLabel, formatRange, nightsLabel, shiftRange } from '../data/calendar';
 import { type SavedTrip } from '../data/ledger';
 import { booking, dateChangeFee, hotelNightLimit, hotels, rub, type Trip } from '../data/trip';
-import { HotelMap } from '../components/HotelMap';
 import { ScreenTitle } from './booking';
+
+const HotelMap = lazy(() => import('../components/HotelMap').then(({ HotelMap }) => ({ default: HotelMap })));
 
 type Hotel = (typeof hotels)[number];
 const filters = ['Ближе к встрече', 'Дешевле', 'С завтраком', 'Только в лимите'] as const;
@@ -20,9 +21,11 @@ export function HotelPicker({ trip, onChoose }: { trip: Trip; onChoose: (id: str
   const [confirmation, setConfirmation] = useState<Hotel>();
   const [reason, setReason] = useState('');
   const current = booking(trip);
-  const expensive = hotels.find((hotel) => hotel.price > hotelNightLimit);
-  const options = hotels.filter((hotel) => hotel.price <= hotelNightLimit && (sort !== 'С завтраком' || hotel.tags.includes('Завтрак')));
-  if (sort === 'Дешевле') options.sort((a, b) => a.price - b.price);
+  const visibleHotels = hotels.filter((hotel) => (sort !== 'С завтраком' || hotel.tags.includes('Завтрак'))
+    && (sort !== 'Только в лимите' || hotel.price <= hotelNightLimit));
+  const expensive = visibleHotels.find((hotel) => hotel.price > hotelNightLimit);
+  const options = visibleHotels.filter((hotel) => hotel.price <= hotelNightLimit)
+    .sort((a, b) => sort === 'Дешевле' ? a.price - b.price : a.walk.seconds - b.walk.seconds);
 
   function choose(hotel: Hotel) {
     if (hotel.price > hotelNightLimit) {
@@ -48,25 +51,25 @@ export function HotelPicker({ trip, onChoose }: { trip: Trip; onChoose: (id: str
 
   const next = confirmation ? booking({ ...trip, hotelId: confirmation.id }) : undefined;
   return <main className="container">
-    <ScreenTitle title="Выберите отель" subtitle={'Казань, ' + nightsLabel(current.nights) + ', ' + formatRange(trip.range) + '. Сначала ближайшие к месту встречи'}>
+    <ScreenTitle title="Выберите отель" subtitle={'Казань, ' + nightsLabel(current.nights) + ', ' + formatRange(trip.range) + (sort === 'Ближе к встрече' ? '. Сначала ближайшие к офису' : '')}>
       <Link to="/trip">Новая поездка</Link><Icon name="separator" />Выбор отеля
     </ScreenTitle>
     <div className="columns booking-columns hotel-columns">
       <div className="stack">
         <div className="chips">{filters.map((filter) => <Chip key={filter} selected={sort === filter} onClick={() => setSort(filter)}>{filter}</Chip>)}</div>
         {options.map(hotelCard)}
-        {expensive && sort !== 'Только в лимите' && <details className="hotel-extra" open={showExpensive} onToggle={(event) => setShowExpensive(event.currentTarget.open)}>
-          <summary className="card"><span><strong>Ещё 1 отель ближе к встрече, но дороже лимита</strong><small>Взять его можно, понадобится причина для руководителя</small></span><Icon name="chevron" /></summary>
+        {expensive && <details className="hotel-extra" open={showExpensive} onToggle={(event) => setShowExpensive(event.currentTarget.open)}>
+          <summary className="card"><span><strong>Ещё 1 отель дороже лимита</strong><small>Взять его можно, понадобится причина для руководителя</small></span><Icon name="chevron" /></summary>
           {hotelCard(expensive)}
         </details>}
       </div>
       <aside className="stack">
-        <HotelMap selected={focusedHotel} markers={expensive && sort !== 'Только в лимите' && sort !== 'С завтраком' ? [...options, expensive] : options}
+        <Suspense fallback={<div className="hotel-map" aria-busy="true" />}><HotelMap selected={focusedHotel} markers={visibleHotels}
           onSelect={(id) => {
             setFocusedHotel(id);
             if (id === expensive?.id) setShowExpensive(true);
             requestAnimationFrame(() => cards.current[id]?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }));
-          }} />
+          }} /></Suspense>
         <section className="card summary"><div className="summary-line"><span>Поездка сейчас</span><strong>{rub(current.total)}</strong></div><div className="limit"><div><span>Отель</span><strong>{rub(current.lodging).replace(' ₽', '')} из {rub(hotelNightLimit * current.nights)}</strong></div><progress value={Math.min(current.lodging, hotelNightLimit * current.nights)} max={hotelNightLimit * current.nights} aria-label="Лимит на отель" /></div></section>
       </aside>
     </div>

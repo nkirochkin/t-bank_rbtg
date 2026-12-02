@@ -1,4 +1,5 @@
 import { defaultRange, nightCount, type DateRange } from './calendar.ts';
+import { hotelWalks } from './kazan-walk';
 
 export const goals = [
   'Встреча с командой',
@@ -9,11 +10,14 @@ export const goals = [
 ];
 
 export const hotels = [
-  { id: 'suvar', name: 'Suvar Studio', price: 4900, rating: '4,6', location: 'Салимжанова 12, 11 мин пешком до офиса', tags: ['Кухня', 'Wi-Fi', 'Стирка'] },
-  { id: 'azimut', name: 'Azimut Бауман', stars: 4, price: 4800, rating: '4,7', location: 'Право-Булачная 43/1, 16 мин до офиса', tags: ['Завтрак', 'Фитнес', 'Поздний выезд'] },
-  { id: 'tatarstan', name: 'Татарстан', stars: 3, price: 3900, rating: '4,2', location: 'Пушкина 4, 18 мин пешком', tags: ['Без завтрака', 'Wi-Fi'] },
-  { id: 'suleiman', name: 'Сулейман Палас', stars: 4, price: 6000, rating: '4,8', location: 'Парижской Коммуны 8, 5 мин пешком до офиса', tags: ['Завтрак', 'Спа', 'Тихие номера'] },
-];
+  { id: 'suvar', name: 'Suvar Studio', price: 4900, rating: '4,6', location: 'Салимжанова, 12', tags: ['Кухня', 'Wi-Fi', 'Стирка'] },
+  { id: 'azimut', name: 'Azimut Бауман', stars: 4, price: 4800, rating: '4,7', location: 'Право-Булачная, 43/1', tags: ['Завтрак', 'Фитнес', 'Поздний выезд'] },
+  { id: 'tatarstan', name: 'Татарстан', stars: 3, price: 3900, rating: '4,2', location: 'Пушкина, 4', tags: ['Без завтрака', 'Wi-Fi'] },
+  { id: 'suleiman', name: 'Сулейман Палас', stars: 4, price: 6000, rating: '4,8', location: 'Петербургская, 55', tags: ['Завтрак', 'Спа', 'Тихие номера'] },
+].map((hotel) => {
+  const walk = hotelWalks[hotel.id];
+  return { ...hotel, walk, location: hotel.location + ' · ' + Math.ceil(walk.seconds / 60) + ' мин пешком до офиса' };
+});
 
 export const flights = [
   { day: 'Ср', date: '2 дек', time: '07:40 → 09:15', route: 'Шереметьево → Казань им. Тукая', price: 6400, title: 'Туда: Шереметьево 07:40 → Казань им. Тукая 09:15', caption: 'Среда, 2 декабря, эконом с багажом' },

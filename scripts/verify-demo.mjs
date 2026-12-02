@@ -8,7 +8,7 @@ try {
   page.setDefaultTimeout(12000);
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('response', (response) => {
-    if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
+    if (response.status() >= 400 && response.url().startsWith('http://127.0.0.1:4173/')) errors.push(response.status() + ' ' + response.url());
   });
 
   await page.goto('http://127.0.0.1:4173/');
@@ -61,10 +61,24 @@ try {
   assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'), '/favicon.svg');
   await page.getByRole('link', { name: 'Заменить', exact: true }).click();
   await page.getByRole('heading', { name: 'Выберите отель' }).waitFor();
-  await page.getByRole('button', { name: 'Приблизить карту' }).click();
-  assert.equal(await page.locator('.map-surface').getAttribute('data-zoomed'), 'true');
-  await page.getByRole('button', { name: 'Отдалить карту' }).click();
-  await page.getByRole('button', { name: /^Татарстан, 3/ }).click();
+  const map = page.getByRole('region', { name: 'Карта отелей рядом с офисом' });
+  const walkingTime = map.getByRole('combobox', { name: 'Время пешком от офиса' });
+  await walkingTime.waitFor();
+  assert.equal(await walkingTime.inputValue(), '10');
+  const outline = map.locator('.walking-zone');
+  const tenMinutes = await outline.getAttribute('d');
+  assert.ok(tenMinutes.length > 30);
+  await walkingTime.selectOption('5');
+  assert.notEqual(await outline.getAttribute('d'), tenMinutes);
+  await walkingTime.selectOption('10');
+  const originalOutline = await outline.getAttribute('d');
+  await map.getByRole('button', { name: 'Приблизить карту' }).click();
+  await page.waitForFunction((initial) => document.querySelector('.walking-zone')?.getAttribute('d') !== initial, originalOutline);
+  await map.getByRole('button', { name: 'Вернуться к отелям' }).click();
+  const originalRoute = await map.locator('.walking-route').getAttribute('d');
+  await map.getByRole('button', { name: /^Татарстан, 3/ }).click();
+  assert.equal(await map.getByRole('button', { name: /^Татарстан, 3/ }).getAttribute('aria-pressed'), 'true');
+  assert.notEqual(await map.locator('.walking-route').getAttribute('d'), originalRoute);
   assert.match(page.url(), /\/hotels$/u);
   const hotel = page.locator('.hotel-selected').filter({ hasText: 'Татарстан' });
   await hotel.waitFor();

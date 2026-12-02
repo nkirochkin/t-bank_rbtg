@@ -318,28 +318,30 @@ textarea { min-height: 72px; width: 100%; resize: vertical; border-radius: 12px;
 .tag { color: var(--secondary); background: var(--inset); }
 .stars { color: #e8a000; font-size: 14px; }
 .hotel-extra[open] .hotel-card { margin-top: 16px; }
-.hotel-map { position: relative; width: 100%; aspect-ratio: 376 / 340; min-height: 260px; overflow: hidden; border-radius: 24px; background: #e1ece0; }
-.map-surface { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; }
-.map-surface[data-zoomed='true'] { cursor: grab; touch-action: none; }
-.map-surface[data-zoomed='true']:active { cursor: grabbing; }
+.hotel-map { position: relative; isolation: isolate; width: 100%; aspect-ratio: 376 / 340; min-height: 290px; overflow: hidden; border-radius: 24px; background: #e8eee8; }
+.map-surface { position: absolute; inset: 0; background: #e8eee8; font: inherit; }
 .map-surface:focus-visible { outline-offset: -3px; }
-.map-layer { position: absolute; inset: 0; background: url('/art/map.jpg') center / 100% 100% no-repeat; transform-origin: center; user-select: none; }
-.hotel-map > small, .map-pin, .map-office { position: absolute; border: 0; width: max-content; border-radius: 20px; background: #fff; padding: 3px 8px; }
-.hotel-map > small { bottom: 16px; left: 16px; max-width: calc(100% - 32px); text-wrap: pretty; pointer-events: none; }
-.map-office { top: 39%; left: 42%; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; background: #333; }
-.map-office .icon { width: 24px; height: 24px; }
-.map-pin { transform-origin: left center; box-shadow: 0 1px 4px #3332; white-space: nowrap; }
-.map-pin:hover { box-shadow: 0 0 0 2px var(--blue); }
-.map-pin[aria-pressed='true'] { background: var(--yellow); z-index: 1; }
-.pin-tatarstan { top: 8%; left: 7%; }
-.pin-suvar { top: 56%; left: 6%; }
-.pin-azimut { top: 64%; left: 63%; }
-.pin-suleiman { top: 26%; left: 53%; background: #feeded; }
-.office-radius { position: absolute; top: 10%; left: 17%; width: 62%; height: 69%; border: 2px dashed #4ecaa7aa; border-radius: 50%; background: #9de0c523; pointer-events: none; }
-.map-controls { position: absolute; top: 12px; right: 12px; display: grid; gap: 3px; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px #3332; }
-.map-controls button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: #fff; font-size: 23px; }
+.map-surface .leaflet-tile-pane { filter: saturate(.72); }
+.map-surface .leaflet-control-attribution { font-size: 10px; }
+.map-marker { display: grid; place-items: center; }
+.map-pin, .map-office { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 32px; width: max-content; padding: 3px 8px; border: 0; border-radius: 18px; font-size: 13px; white-space: nowrap; box-shadow: 0 1px 5px #3333; }
+.map-office { position: relative; min-width: 62px; background: #333; color: #fff; }
+.map-office::after { position: absolute; top: 100%; left: calc(50% - 1px); width: 2px; height: 9px; content: ''; background: #333; }
+.map-office img { width: 18px; height: 18px; }
+.map-pin { background: #fff; }
+.map-pin-over { background: #feeded; }
+.map-pin:hover, .map-pin:focus-visible { box-shadow: 0 0 0 2px var(--blue); }
+.map-pin[aria-pressed='true'] { background: var(--yellow); }
+.map-controls, .map-legend, .map-status { position: absolute; z-index: 800; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px #3332; }
+.map-controls { top: 12px; right: 12px; display: grid; gap: 2px; padding: 2px; }
+.map-controls button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 9px; background: #fff; font-size: 23px; }
 .map-controls button:disabled { color: #8d98a7; cursor: default; }
 .map-controls button:hover:not(:disabled) { background: var(--tint); }
+.map-controls img { width: 19px; height: 19px; }
+.map-legend { bottom: 23px; left: 10px; display: flex; align-items: center; gap: 5px; max-width: calc(100% - 20px); padding: 4px 8px; color: var(--secondary); font-size: 12px; }
+.map-legend-sample { width: 12px; border-top: 2px dashed #198864; }
+.map-legend select { min-height: 30px; padding: 0 2px; border: 0; border-radius: 5px; background: var(--inset); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.map-status { top: 12px; left: 12px; max-width: calc(100% - 68px); padding: 8px; font-size: 12px; }
 .extras-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 16px 0 32px; }
 .rules-row { display: flex; justify-content: space-between; gap: 16px; padding-block: 12px 0; border-top: 1px solid var(--line); }
 .rules-row strong { text-align: right; }
@@ -595,7 +597,7 @@ textarea { min-height: 72px; width: 100%; resize: vertical; border-radius: 12px;
   .hero { padding-top: 114px; }
   .ticket > div { padding-inline: 12px; }
   .ticket .ticket-date { padding-left: 14px; }
-  .hotel-map { min-height: 0; width: min(100%, 460px); margin-inline: auto; }
+  .hotel-map { min-height: 290px; width: min(100%, 460px); margin-inline: auto; }
   .role-switch { top: 92px; }
   .travel-buttons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
