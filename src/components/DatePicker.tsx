@@ -24,6 +24,7 @@ export function DatePicker({ value, onChange }: { value: DateRange; onChange: (r
   const reduce = useReducedMotion();
   const first = shiftDay(month, -((parseDay(month).getUTCDay() + 6) % 7));
   const nights = nightCount(draft);
+  const compact = placement.height < 392;
   const days = Array.from({ length: 42 }, (_, index) => shiftDay(first, index));
 
   function close() {
@@ -90,11 +91,12 @@ export function DatePicker({ value, onChange }: { value: DateRange; onChange: (r
         style={{
           ...(placement.above ? { top: 'auto', bottom: 'calc(100% + 6px)' } : {}),
           maxHeight: placement.height,
+          padding: compact ? 12 : undefined,
           overflowY: 'auto',
         }}
         initial={reduce ? false : { opacity: 0, y: -5, scale: .985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: reduce ? 0 : -4 }}
         transition={{ duration: reduce ? 0 : .17 }}>
-        <div className="calendar-header">
+        <div className="calendar-header" style={{ marginBottom: compact ? 4 : undefined }}>
           <button type="button" className="calendar-arrow previous" aria-label="Предыдущий месяц" onClick={() => {
             const next = monthStart(month, -1); setMonth(next); setCursor(next);
           }}><Icon name="chevron" /></button>
@@ -110,15 +112,15 @@ export function DatePicker({ value, onChange }: { value: DateRange; onChange: (r
             const inRange = day > draft.start && day < draft.end;
             return <div key={day} role="gridcell" aria-selected={edge || inRange} className={(inRange ? 'calendar-in-range ' : '') + (day.slice(0, 7) !== month.slice(0, 7) ? 'calendar-outside' : '')}>
               <button type="button" data-day={day} tabIndex={day === cursor ? 0 : -1} className={edge ? 'calendar-edge' : undefined}
-                aria-label={dateLabel(day, { day: 'numeric', month: 'long', year: 'numeric' })}
+                style={{ minHeight: compact ? 27 : undefined }} aria-label={dateLabel(day, { day: 'numeric', month: 'long', year: 'numeric' })}
                 onKeyDown={(event) => onDayKey(event, day)} onClick={() => select(day)}>{Number(day.slice(-2))}</button>
             </div>;
           })}</div>)}
         </div>
-        <p aria-live="polite" className="calendar-caption">
+        <p aria-live="polite" className="calendar-caption" style={{ marginBlock: compact ? 6 : undefined }}>
           {selectingEnd ? 'Выберите дату возвращения' : nights > 30 ? 'Выберите поездку до 30 ночей' : formatRange(draft) + ', ' + daysLabel(nights + 1)}
         </p>
-        <Button className="block" disabled={nights < 1 || nights > 30} onClick={() => { onChange(draft); close(); }}>Подтвердить даты</Button>
+        <Button className="block" small={compact} disabled={nights < 1 || nights > 30} onClick={() => { onChange(draft); close(); }}>Подтвердить даты</Button>
       </motion.div>}
     </AnimatePresence>
   </div>;
