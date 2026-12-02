@@ -75,7 +75,8 @@ export function RoleSwitch({ manager, employeePath = '/status' }: { manager?: bo
   </nav>;
 }
 
-export function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+export function Modal({ title, children, onClose, className }: { title: string; children: ReactNode; onClose: () => void; className?: string }) {
+  const headingId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -84,9 +85,9 @@ export function Modal({ title, children, onClose }: { title: string; children: R
     return () => node?.close();
   }, []);
 
-  return <dialog ref={dialog} onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === dialog.current) onClose(); }} aria-labelledby="modal-heading">
+  return <dialog ref={dialog} className={className} onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === dialog.current) onClose(); }} aria-labelledby={headingId}>
     <div className="modal-body">
-      <div className="modal-heading"><h2 id="modal-heading">{title}</h2><button className="close" type="button" onClick={onClose} aria-label="Закрыть">×</button></div>
+      <div className="modal-heading"><h2 id={headingId}>{title}</h2><button className="close" type="button" onClick={onClose} aria-label="Закрыть">×</button></div>
       {children}
     </div>
   </dialog>;

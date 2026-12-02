@@ -11,6 +11,7 @@ const HotelMap = lazy(() => import('../components/HotelMap').then(({ HotelMap })
 
 type Hotel = (typeof hotels)[number];
 const filters = ['Ближе к встрече', 'Дешевле', 'С завтраком', 'Только в лимите'] as const;
+const exampleReason = 'Встречи каждое утро, такси не нужно';
 
 export function HotelPicker({ trip, onChoose }: { trip: Trip; onChoose: (id: string, reason: string) => void }) {
   const [sort, setSort] = useState<(typeof filters)[number]>('Ближе к встрече');
@@ -29,7 +30,7 @@ export function HotelPicker({ trip, onChoose }: { trip: Trip; onChoose: (id: str
 
   function choose(hotel: Hotel) {
     if (hotel.price > hotelNightLimit) {
-      setReason(hotel.id === trip.hotelId ? trip.hotelReason : '');
+      setReason(hotel.id === trip.hotelId && trip.hotelReason ? trip.hotelReason : exampleReason);
       setConfirmation(hotel);
     } else {
       onChoose(hotel.id, '');
@@ -49,7 +50,6 @@ export function HotelPicker({ trip, onChoose }: { trip: Trip; onChoose: (id: str
     </article>;
   }
 
-  const next = confirmation ? booking({ ...trip, hotelId: confirmation.id }) : undefined;
   return <main className="container">
     <ScreenTitle title="Выберите отель" subtitle={'Казань, ' + nightsLabel(current.nights) + ', ' + formatRange(trip.range) + (sort === 'Ближе к встрече' ? '. Сначала ближайшие к офису' : '')}>
       <Link to="/trip">Новая поездка</Link><Icon name="separator" />Выбор отеля
@@ -73,11 +73,20 @@ export function HotelPicker({ trip, onChoose }: { trip: Trip; onChoose: (id: str
         <section className="card summary"><div className="summary-line"><span>Поездка сейчас</span><strong>{rub(current.total)}</strong></div><div className="limit"><div><span>Отель</span><strong>{rub(current.lodging).replace(' ₽', '')} из {rub(hotelNightLimit * current.nights)}</strong></div><progress value={Math.min(current.lodging, hotelNightLimit * current.nights)} max={hotelNightLimit * current.nights} aria-label="Лимит на отель" /></div></section>
       </aside>
     </div>
-    {confirmation && next && <Modal title={'Дороже лимита на ' + rub(confirmation.price - hotelNightLimit) + ' за ночь'} onClose={() => setConfirmation(undefined)}>
+    {confirmation && <Modal className="hotel-limit-modal"
+      title={'Дороже лимита на ' + rub(confirmation.price - hotelNightLimit) + ' за ночь'}
+      onClose={() => setConfirmation(undefined)}>
       <p>Выбрать его можно. Руководитель увидит превышение и вашу причину, поэтому согласование может занять чуть больше времени.</p>
-      <div className="date-range price-comparison"><span>Было<strong>{rub(current.total)}</strong></span><span>Разница<strong>+{rub(next.total - current.total)}</strong></span><span>Станет<strong>{rub(next.total)}</strong></span></div>
-      <label className="modal-label">Комментарий для руководителя<textarea value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Встречи каждое утро, такси не нужно" /></label>
-      <Button className="block" disabled={!reason.trim()} onClick={() => onChoose(confirmation.id, reason.trim())}>Оставить с причиной</Button>
+      <form className="hotel-limit-form" onSubmit={(event) => {
+        event.preventDefault();
+        if (reason.trim()) onChoose(confirmation.id, reason.trim());
+      }}>
+        <label className="field hotel-limit-field">
+          <span>Комментарий для руководителя</span>
+          <input value={reason} onChange={(event) => setReason(event.target.value)} />
+        </label>
+        <Button type="submit" className="block" disabled={!reason.trim()}>Оставить с причиной</Button>
+      </form>
     </Modal>}
   </main>;
 }

@@ -302,6 +302,19 @@ dialog[open] { animation: modal-enter 200ms ease-out; }
 .modal-label { display: grid; gap: 8px; font-size: 13px; color: var(--secondary); }
 textarea { min-height: 72px; width: 100%; resize: vertical; border-radius: 12px; background: var(--inset); border: 0; padding: 12px; color: #333; }
 
+.hotel-limit-modal { color: inherit; box-shadow: 0 12px 32px #0b1a3326; }
+.hotel-limit-modal::backdrop { background: #0b1a332e; backdrop-filter: none; }
+.hotel-limit-modal .modal-body { gap: 8px; }
+.hotel-limit-modal .modal-heading { position: relative; min-height: 32px; padding-right: 36px; }
+.hotel-limit-modal .modal-heading h2 { font-weight: 720; }
+.hotel-limit-modal .close { position: absolute; top: -4px; right: -10px; background: transparent; font-size: 22px; }
+.hotel-limit-modal .close:hover { background: var(--tint); }
+.hotel-limit-form { display: grid; gap: 12px; margin-top: 12px; }
+.hotel-limit-field { background: var(--inset); }
+.hotel-limit-field input { border: 0; min-width: 0; padding: 0; background: transparent; }
+.hotel-limit-field:focus-within { outline: 2px solid var(--blue); outline-offset: -2px; }
+.hotel-limit-field input:focus-visible { outline: none; }
+
 .hotel-card { display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; gap: 24px; align-items: stretch; padding: 0; overflow: hidden; }
 .hotel-selected { outline: 1.5px solid var(--blue); outline-offset: -1.5px; }
 .hotel-photo { width: 200px; height: 100%; min-height: 158px; object-fit: cover; border-radius: 24px; box-shadow: 12px 0 20px -8px #131c333b; }
