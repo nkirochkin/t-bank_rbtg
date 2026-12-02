@@ -420,7 +420,7 @@ textarea { min-height: 72px; width: 100%; resize: vertical; border-radius: 12px;
 
 .terms-check { position: relative; gap: 12px; line-height: 16px; }
 .terms-check input { position: absolute; width: 20px; height: 20px; margin: 0; opacity: 0; cursor: pointer; }
-.checkbox-box { width: 20px; height: 20px; flex: none; display: grid; place-items: center; background: white; border: 2px solid #e6e8eb; border-radius: 8px; transition: background-color 160ms ease, border-color 160ms ease; }
+.checkbox-box { pointer-events: none; width: 20px; height: 20px; flex: none; display: grid; place-items: center; background: white; border: 2px solid #e6e8eb; border-radius: 8px; transition: background-color 160ms ease, border-color 160ms ease; }
 .checkbox-box .icon { width: 12px; height: 12px; opacity: 0; transition: opacity 130ms ease; }
 .terms-check:hover .checkbox-box { border-color: #c9cfd9; }
 .terms-check input:focus-visible + .checkbox-box { outline: 2px solid var(--blue); outline-offset: 3px; }
