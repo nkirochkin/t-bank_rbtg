@@ -1,3 +1,5 @@
+import { defaultRange, nightCount, type DateRange } from './calendar.ts';
+
 export const goals = [
   'Встреча с командой',
   'Конференция',
@@ -22,12 +24,11 @@ export const flightTotal = flights.reduce((sum, flight) => sum + flight.price, 0
 export const flightLimit = 18000;
 export const hotelNightLimit = 5000;
 export const perDiem = 700;
-export const dates = '2–4 декабря';
-export const changedDates = '3–5 декабря';
 export const dateChangeFee = 1800;
 
 export type RequestStatus = 'draft' | 'sent' | 'approved' | 'returned' | 'change-pending' | 'changed';
 export interface Trip {
+  range: DateRange;
   goal: string;
   budget: string;
   hotelId: string | null;
@@ -38,6 +39,7 @@ export interface Trip {
 }
 
 export const initialTrip: Trip = {
+  range: defaultRange,
   goal: goals[0],
   budget: 'Отдел дизайна',
   hotelId: 'azimut',
@@ -49,10 +51,12 @@ export const initialTrip: Trip = {
 
 export const booking = (trip: Trip) => {
   const hotel = hotels.find((item) => item.id === trip.hotelId);
-  const lodging = (hotel?.price ?? 0) * 2;
-  const allowance = perDiem * 3;
+  const nights = nightCount(trip.range);
+  const days = nights + 1;
+  const lodging = (hotel?.price ?? 0) * nights;
+  const allowance = perDiem * days;
   const total = flightTotal + lodging + allowance;
-  return { hotel, lodging, allowance, total, over: Math.max(lodging - hotelNightLimit * 2, 0) };
+  return { hotel, lodging, allowance, total, nights, days, over: Math.max(lodging - hotelNightLimit * nights, 0) };
 };
 
 const money = new Intl.NumberFormat('ru-RU');

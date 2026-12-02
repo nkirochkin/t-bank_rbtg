@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { NavLink, Link } from 'react-router-dom';
 
 export function Icon({ name, className = '' }: { name: string; className?: string }) {
   return <img alt="" className={'icon ' + className} src={'/icons/' + name + '.svg'} />;
@@ -12,9 +13,9 @@ export function Header({ hero = false, onReset }: { hero?: boolean; onReset: () 
         <span className="brand-mark"><Icon name="briefcase" /></span>Т-Чемоданы
       </Link>
       <nav aria-label="Основная навигация">
-        <Link to="/" onClick={onReset}>Новая поездка</Link>
-        <Link to="/trips">Мои поездки</Link>
-        <Link to="/rules">Правила</Link>
+        <NavLink to="/" end onClick={onReset}>Новая поездка</NavLink>
+        <NavLink to="/trips">Мои поездки</NavLink>
+        <NavLink to="/rules">Правила</NavLink>
       </nav>
       <div className="profile">
         <div><strong>Антон Мекрюгоров</strong><small>Продуктовый дизайнер</small></div>
@@ -31,9 +32,13 @@ export function Button({
   small = false,
   className = '',
   type = 'button',
+  icon,
+  children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: Tone; small?: boolean }) {
-  return <button type={type} className={['button', tone, small && 'small', className].filter(Boolean).join(' ')} {...props} />;
+}: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: Tone; small?: boolean; icon?: string }) {
+  return <button type={type} className={['button', tone, small && 'small', className].filter(Boolean).join(' ')} {...props}>
+    {icon && <Icon name={icon} />}{children}
+  </button>;
 }
 
 export function ButtonLink({ to, tone = 'secondary', children }: { to: string; tone?: Tone; children: ReactNode }) {
@@ -85,9 +90,42 @@ export function Modal({ title, children, onClose }: { title: string; children: R
   </dialog>;
 }
 
+export function Chip({ children, selected, onClick, disabled }: { children: ReactNode; selected: boolean; onClick: () => void; disabled?: boolean }) {
+  return <button type="button" className="chip" aria-pressed={selected} onClick={onClick} disabled={disabled}>{children}</button>;
+}
+
+export function Checkbox({ checked, onChange, children }: { checked: boolean; onChange: (checked: boolean) => void; children: ReactNode }) {
+  return <label className="terms-check">
+    <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+    <span className="checkbox-box" aria-hidden="true"><Icon name="terms-check" /></span>{children}
+  </label>;
+}
+
+export function Disclosure({ title, description, icon, children }: {
+  title: string; description: string; icon?: string; children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const reduce = useReducedMotion();
+  const id = useId();
+  return <section className="card accordion">
+    <button className="accordion-toggle" type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      {icon && <IconTile name={icon} />}
+      <span><strong>{title}</strong><small>{description}</small></span><Icon name="chevron" className="accordion-chevron" />
+    </button>
+    <div id={id} aria-hidden={!open}>
+      <AnimatePresence initial={false}>
+        {open && <motion.div className="accordion-reveal" initial={{ height: 0, opacity: 0 }}
+          animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+          transition={{ duration: reduce ? 0 : .28, ease: [0.2, 0.7, 0.25, 1] }}>
+          <div className="accordion-content">{children}</div>
+        </motion.div>}
+      </AnimatePresence>
+    </div>
+  </section>;
+}
+
 export function Terms() {
-  return <details className="card accordion">
-    <summary><IconTile name="doc" /><span><strong>Условия командировки</strong><small>Как считаются лимиты и суточные, что делать, если планы поменялись</small></span><Icon name="chevron" /></summary>
-    <div className="accordion-content">На билеты можно потратить до 18 000 ₽, на отель — до 5 000 ₽ за ночь. Суточные составляют 700 ₽ в день. Если выберете вариант дороже лимита, приложите причину для руководителя.</div>
-  </details>;
+  return <Disclosure icon="doc" title="Условия командировки" description="Как считаются лимиты и суточные, что делать, если планы поменялись">
+    На билеты можно потратить до 18 000 ₽, на отель до 5 000 ₽ за ночь. Суточные составляют 700 ₽ в день. Если выберете вариант дороже лимита, приложите причину для руководителя.
+  </Disclosure>;
 }
