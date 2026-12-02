@@ -93,7 +93,7 @@ export function App() {
   }
 
   return <MotionConfig reducedMotion="user" transition={{ duration: reduce ? 0 : .22, ease: [0.2, 0.7, 0.25, 1] }}>
-    <AnimatePresence initial={false} mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
+    <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
       <motion.div key={location.pathname} initial={{ opacity: reduce ? 1 : 0 }} animate={{ opacity: 1 }}
         exit={{ opacity: reduce ? 1 : 0, transition: { duration: reduce ? 0 : .12 } }}>
         {location.pathname !== '/manager' && <Header hero={location.pathname === '/'} onReset={reset} />}
