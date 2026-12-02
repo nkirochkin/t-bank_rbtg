@@ -62,16 +62,10 @@ try {
   await page.getByRole('link', { name: 'Заменить', exact: true }).click();
   await page.getByRole('heading', { name: 'Выберите отель' }).waitFor();
   const map = page.getByRole('region', { name: 'Карта отелей рядом с офисом' });
-  const walkingTime = map.getByRole('combobox', { name: 'Время пешком от офиса' });
-  await walkingTime.waitFor();
-  assert.equal(await walkingTime.inputValue(), '10');
+  await map.getByText('Пунктир: 10 мин от офиса', { exact: true }).waitFor();
   const outline = map.locator('.walking-zone');
-  const tenMinutes = await outline.getAttribute('d');
-  assert.ok(tenMinutes.length > 30);
-  await walkingTime.selectOption('5');
-  assert.notEqual(await outline.getAttribute('d'), tenMinutes);
-  await walkingTime.selectOption('10');
   const originalOutline = await outline.getAttribute('d');
+  assert.ok(originalOutline.length > 30);
   await map.getByRole('button', { name: 'Приблизить карту' }).click();
   await page.waitForFunction((initial) => document.querySelector('.walking-zone')?.getAttribute('d') !== initial, originalOutline);
   await map.getByRole('button', { name: 'Вернуться к отелям' }).click();

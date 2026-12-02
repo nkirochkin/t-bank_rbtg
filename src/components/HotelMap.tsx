@@ -1,26 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
-import * as L from 'leaflet';
+import L from 'leaflet';
+import { setWorkerUrl } from 'maplibre-gl';
+import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import '@maplibre/maplibre-gl-leaflet';
 import 'leaflet/dist/leaflet.css';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import { hotelNightLimit, hotels, rub } from '../data/trip';
-import { office, walkTimes, walkingZones, type WalkTime } from '../data/kazan-walk';
+import { office, tenMinuteZone } from '../data/kazan-walk';
+import { kazanMapStyle } from '../data/kazan-style';
 
 type Hotel = (typeof hotels)[number];
+setWorkerUrl(mapWorkerUrl);
+
 const minZoom = 12;
 const maxZoom = 19;
-const defaultMinutes: WalkTime = 10;
-const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
 export function HotelMap({ markers, selected, onSelect }: {
   markers: Hotel[]; selected: string | null; onSelect: (id: string) => void;
 }) {
   const surface = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map>(null);
-  const frame = useRef<(time: WalkTime) => void>(null);
-  const zone = useRef<L.GeoJSON>(null);
+  const frame = useRef<() => void>(null);
   const route = useRef<L.GeoJSON>(null);
   const hotelMarkers = useRef(new Map<string, { marker: L.Marker; button: HTMLButtonElement }>());
   const select = useRef(onSelect);
-  const [minutes, setMinutes] = useState<WalkTime>(defaultMinutes);
   const [zoom, setZoom] = useState(15);
   const [tileError, setTileError] = useState(false);
 
@@ -36,19 +39,12 @@ export function HotelMap({ markers, selected, onSelect }: {
     mapRef.current = map;
     map.attributionControl.setPrefix(false);
 
-    let loadedTiles = false;
-    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution, maxNativeZoom: maxZoom, referrerPolicy: 'strict-origin-when-cross-origin',
-    }).on('loading', () => {
-      loadedTiles = false;
-    }).on('tileload', () => {
-      loadedTiles = true;
-      setTileError(false);
-    }).on('load', () => {
-      setTileError(!loadedTiles);
-    }).addTo(map);
+    const attribution = '<a href="https://openfreemap.org">OpenFreeMap</a> · '
+      + '&copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> · '
+      + '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+    map.attributionControl.addAttribution(attribution);
 
-    zone.current = L.geoJSON(walkingZones[defaultMinutes], {
+    const walkZone = L.geoJSON(tenMinuteZone, {
       interactive: false,
       style: { className: 'walking-zone', color: '#198864', weight: 2, dashArray: '5 5', fillOpacity: .15 },
     }).addTo(map);
@@ -91,32 +87,34 @@ export function HotelMap({ markers, selected, onSelect }: {
       pins.set(hotel.id, { marker, button });
     }
 
-    frame.current = (time) => {
-      const bounds = L.geoJSON(walkingZones[time]).getBounds();
+    frame.current = () => {
+      const bounds = walkZone.getBounds();
       for (const hotel of hotels) bounds.extend(hotel.walk.position);
       map.fitBounds(bounds, { paddingTopLeft: [40, 35], paddingBottomRight: [40, 53], maxZoom: 16, animate: false });
     };
     map.on('zoomend', () => setZoom(map.getZoom()));
-    frame.current(defaultMinutes);
+    frame.current();
     setZoom(map.getZoom());
+
+    if (document.createElement('canvas').getContext('webgl2')) {
+      const base = L.maplibreGL({ style: kazanMapStyle, attributionControl: false }).addTo(map);
+      base.getMaplibreMap().on('error', () => setTileError(true));
+      base.getMaplibreMap().on('idle', () => setTileError(false));
+    } else {
+      setTileError(true);
+    }
 
     const resize = new ResizeObserver(() => map.invalidateSize({ pan: false, debounceMoveend: true }));
     resize.observe(element);
     return () => {
       resize.disconnect();
-      tiles.off();
       map.remove();
       pins.clear();
       mapRef.current = null;
       frame.current = null;
-      zone.current = null;
       route.current = null;
     };
   }, []);
-
-  useEffect(() => {
-    zone.current?.clearLayers().addData(walkingZones[minutes]);
-  }, [minutes]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -139,21 +137,11 @@ export function HotelMap({ markers, selected, onSelect }: {
     <div className="map-controls">
       <button type="button" aria-label="Приблизить карту" disabled={zoom >= maxZoom} onClick={() => mapRef.current?.zoomIn()}>+</button>
       <button type="button" aria-label="Отдалить карту" disabled={zoom <= minZoom} onClick={() => mapRef.current?.zoomOut()}>−</button>
-      <button type="button" aria-label="Вернуться к отелям" title="Вернуться к отелям" onClick={() => frame.current?.(minutes)}>
+      <button type="button" aria-label="Вернуться к отелям" title="Вернуться к отелям" onClick={() => frame.current?.()}>
         <img src="/icons/pin.svg" alt="" />
       </button>
     </div>
     {tileError && <p className="map-status" role="status">Подложка карты временно недоступна</p>}
-    <label className="map-legend">
-      <span className="map-legend-sample" aria-hidden="true" />
-      <select aria-label="Время пешком от офиса" value={minutes} onChange={(event) => {
-        const time = Number(event.target.value) as WalkTime;
-        setMinutes(time);
-        frame.current?.(time);
-      }}>
-        {walkTimes.map((time) => <option value={time} key={time}>{time} минут</option>)}
-      </select>
-      <span>пешком от офиса</span>
-    </label>
+    <small className="map-legend">Пунктир: 10 мин от офиса</small>
   </section>;
 }
