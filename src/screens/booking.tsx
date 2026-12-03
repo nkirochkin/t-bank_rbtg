@@ -172,12 +172,13 @@ export function TripReady({ trip, update, onReview }: { trip: Trip; update: Upda
         </section>
         <section className="card">
           <div className="card-heading"><IconTile name="hotel" />
-            <div><h2>{hotel ? hotel.name + (hotel.stars ? ', ' + hotel.stars + '★' : '') : 'Отель не нужен'}</h2><small>{hotel ? hotel.location : 'Отметьте причину, её увидит руководитель'}</small></div>
+            <div><h2>{hotel ? hotel.name + (hotel.stars ? ', ' + hotel.stars + '★' : '') : 'Отель не нужен'}</h2><small>{hotel ? hotel.location : 'Причину увидит руководитель'}</small></div>
             {hotel ? <div className="price-right"><strong>{rub(lodging)}</strong><small>{rub(hotel.price)} за ночь</small></div> : <Button small tone="secondary" onClick={() => update({ hotelId: savedHotelId, hotelReason: '', note: '' })}>Вернуть отель</Button>}
           </div>
           {hotel ? <div className="card-footer"><small>{over ? 'Отель дороже лимита. Ирина увидит причину.' : hotel.id === 'azimut' ? 'Ближайший к встрече отель с завтраком в рамках лимита' : 'Отель укладывается в лимит'}</small>
             <div className="actions"><Button small tone="secondary" onClick={() => { setSavedHotelId(hotel.id); update({ hotelId: null, hotelReason: '', note: '' }); }}>Отель не нужен</Button><Link className="button secondary small" to="/hotels">Заменить</Link></div>
-          </div> : <div className="chips hotel-reasons">{['Живу у знакомых или родных', 'Жильё даёт принимающая сторона', 'Другое'].map((option) => <button type="button" className="chip" key={option} aria-pressed={trip.hotelReason === option} onClick={() => update({ hotelReason: option })}>{option}</button>)}</div>}
+          </div> : <div className="chips hotel-reasons" role="group" aria-label="Причина отказа от отеля" aria-describedby={trip.hotelReason ? undefined : "hotel-reason-error"}>{['Живу у знакомых или родных', 'Жильё даёт принимающая сторона', 'Другое'].map((option) => <button type="button" className="chip" key={option} aria-pressed={trip.hotelReason === option} onClick={() => update({ hotelReason: option })}>{option}</button>)}</div>}
+          {!hotel && !trip.hotelReason && <small id="hotel-reason-error" className="field-error" role="alert">Выберите причину, чтобы продолжить</small>}
         </section>
         <section className="card card-heading"><IconTile name="wallet" /><div><h2>Суточные</h2><small>{daysLabel(days)} по 700 ₽, начислим на карту после согласования</small></div><strong>{rub(allowance)}</strong></section>
         <Terms />
