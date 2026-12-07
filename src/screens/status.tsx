@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router-dom';
-import { Banner, Breadcrumbs, Button, ButtonLink, Disclosure, Icon, IconTile, Modal, RoleSwitch } from '../components/ui';
+import { Banner, Breadcrumbs, Button, ButtonLink, Disclosure, Icon, IconTile, Notification, TripTotal, Modal, RoleSwitch } from '../components/ui';
 import { dateLabel, daysLabel, formatRange, nightsLabel, shiftRange } from '../data/calendar';
 import { booking, dateChangeFee, rub, type Trip } from '../data/trip';
 import { FlightTickets } from '../components/FlightTickets';
 import { Timeline } from './booking';
 
 export function StatusScreen({ trip, inTrip = false, autoTravel = false, onChange, onWithdraw }: { trip: Trip; inTrip?: boolean; autoTravel?: boolean; onChange: (reason: string) => void; onWithdraw: () => void }) {
-  const { hotel, total, days, nights } = booking(trip);
+  const { hotel, total, allowance, days, nights } = booking(trip);
   const dates = formatRange(trip.range);
   const nextRange = shiftRange(trip.range);
   const changedDates = formatRange(nextRange);
@@ -70,7 +70,7 @@ export function StatusScreen({ trip, inTrip = false, autoTravel = false, onChang
           </motion.div>
         </AnimatePresence>
         {changePending && <section className="card compact"><h2>Перенос на согласовании</h2><p>Новые даты: {changedDates}</p><small>{rub(total + dateChangeFee)} · на {rub(dateChangeFee)} больше</small></section>}
-        {returned && <section className="card compact"><h2>Комментарий Ирины</h2><p>{trip.managerComment}</p><ButtonLink to="/review" tone="primary">Исправить заявку</ButtonLink></section>}
+        {returned && <Notification tone="warning" title="Комментарий Ирины" action={<Link to="/review">Исправить заявку</Link>}>{trip.managerComment}</Notification>}
         <section className="card itinerary">
           <h2>Казань, {bookedDates}</h2>
           <div className="detail-row"><IconTile name="plane" /><div><strong>Перелёты</strong><small>2 рейса, эконом</small></div>{inTrip && <button className="edit-icon" type="button" aria-label="Изменить билеты" onClick={() => setDialog('booking')}><Icon name="edit" /></button>}{trip.status === 'approved' && !inTrip && <button className="edit-icon" type="button" aria-label="Изменить даты поездки" aria-expanded={editing} onClick={() => setEditing(!editing)}><Icon name="edit" /></button>}</div>
@@ -80,7 +80,7 @@ export function StatusScreen({ trip, inTrip = false, autoTravel = false, onChang
           </div></motion.div>}</AnimatePresence>
           <div className="detail-row"><IconTile name="hotel" /><div><strong>Отель</strong><small>{hotel ? hotel.name + ', ' + nightsLabel(nights) : 'Не нужен'}</small></div>{inTrip && hotel && <button className="edit-icon" type="button" aria-label="Изменить бронь отеля" onClick={() => setDialog('booking')}><Icon name="edit" /></button>}</div>
           <div className="detail-row"><IconTile name="wallet" /><div><strong>Суточные</strong><small>{daysLabel(days)}</small></div></div>
-          <div className="itinerary-total"><span>Поездка</span><strong>{rub(editing ? total + dateChangeFee : price)}</strong></div>
+          <div className="itinerary-total"><TripTotal booking={rub((editing ? total + dateChangeFee : price) - allowance)} perDiem={rub(allowance)} total={rub(editing ? total + dateChangeFee : price)} /></div>
           <small>{editing ? 'Было ' + rub(total) + '. Обмен билетов 900 ₽ уже в сумме. Пока Ирина не ответила, едете ' + dates + '.' : inTrip ? 'Суточные ' + rub(booking(trip).allowance) + ' уже на карте. После поездки отчёт соберём из броней сами.' : 'Если цена вырастет до 10%, доплатим сами. Если больше, спросим Ирину.'}</small>
           {editing && <><Button className="block" disabled={!changeReason.trim()} onClick={() => { onChange(changeReason.trim()); setEditing(false); }}>Отправить запрос</Button><Button tone="ghost" onClick={() => setEditing(false)}>Не менять</Button></>}
         </section>
@@ -109,7 +109,7 @@ export function StatusScreen({ trip, inTrip = false, autoTravel = false, onChang
 export function Manager({ trip, onApprove, onReturn, onChangeDecision, changeReason }: {
   trip: Trip; onApprove: () => void; onReturn: (comment: string) => void; onChangeDecision: (approved: boolean) => void; changeReason: string;
 }) {
-  const { hotel, total, over } = booking(trip);
+  const { hotel, total, allowance, over } = booking(trip);
   const dates = formatRange(trip.range);
   const changedDates = formatRange(shiftRange(trip.range));
   const reduce = useReducedMotion();
@@ -147,7 +147,8 @@ export function Manager({ trip, onApprove, onReturn, onChangeDecision, changeRea
             <div className="route-line"><IconTile name="plane" /></div>
             <div className="route-cities"><div><small>Откуда</small><strong>Москва</strong></div><div><small>Куда</small><strong>Казань</strong></div></div>
           </div>
-          <div className="request-facts"><div><small>Цель</small><strong>{trip.goal}</strong></div><div><small>Отель</small><strong>{hotel?.name ?? 'Не нужен'}</strong></div><div><small>Сумма</small><strong>{rub(total)}</strong></div></div>
+          <div className="request-facts"><div><small>Цель</small><strong>{trip.goal}</strong></div><div><small>Отель</small><strong>{hotel?.name ?? 'Не нужен'}</strong></div></div>
+          <TripTotal booking={rub(total - allowance)} perDiem={rub(allowance)} total={rub(total)} />
           {(over > 0 || !hotel) && <div className={over > 0 ? 'request-warning' : 'request-facts'}><div><strong>{over > 0 ? 'Сверх лимита на ' + rub(over) : 'Почему отель не нужен'}</strong><p>{trip.note || trip.hotelReason}</p></div></div>}
           <footer><Link className="button ghost small" to="/status">Открыть заявку</Link><small>14:32</small></footer>
         </article>}

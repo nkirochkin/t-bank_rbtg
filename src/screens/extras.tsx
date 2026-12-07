@@ -1,7 +1,7 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Button, ButtonLink, Chip, Icon, IconTile, Modal } from '../components/ui';
+import { Badge, Button, ButtonLink, Chip, Icon, IconTile, Modal } from '../components/ui';
 import { countLabel, formatRange, nightsLabel, shiftRange } from '../data/calendar';
 import { type SavedTrip } from '../data/ledger';
 import { booking, dateChangeFee, hotelNightLimit, hotels, rub, type Trip } from '../data/trip';
@@ -92,7 +92,7 @@ export function HotelPicker({ trip, onChoose }: { trip: Trip; onChoose: (id: str
 }
 
 type TripGroup = 'Активные' | 'Черновики' | 'Прошедшие';
-type Stage = { label: string; tone: string; step: number; note: string };
+type Stage = { label: string; tone: keyof typeof badgeTones; step: number; note: string };
 type TripCard = Stage & { id: string; group: TripGroup; city: string; details: string; amount?: number; action: string };
 
 const samples: TripCard[] = [
@@ -113,19 +113,20 @@ const stages: Record<Trip['status'], Stage> = {
   'change-pending': { label: 'Перенос на согласовании', tone: 'yellow', step: 2, note: 'Поездка пока остаётся на прежние даты' },
   changed: { label: 'Даты перенесли', tone: 'green', step: 3, note: 'Билеты и поездка обновлены' },
 };
+const badgeTones = { muted: 'neutral', yellow: 'warning', orange: 'warning', green: 'success', blue: 'info' } as const;
 const groups: TripGroup[] = ['Активные', 'Черновики', 'Прошедшие'];
 
 export function Trips({ saved, onOpen, onNew }: { saved: SavedTrip[]; onOpen: (id: string) => void; onNew: () => void }) {
   const [filter, setFilter] = useState<TripGroup | 'Все'>('Все');
   const [details, setDetails] = useState<TripCard>();
-  const [reportConfirmed, setReportConfirmed] = useState(() => { try { return localStorage.getItem('t-chemodany-minsk-report') === 'confirmed'; } catch { return false; } });
+  const [reportConfirmed, setReportConfirmed] = useState(() => { try { return sessionStorage.getItem('t-chemodany-v3-minsk-report') === 'confirmed'; } catch { return false; } });
   const reduce = useReducedMotion();
   const live: TripCard[] = saved.map(({ id, trip, inTrip }) => ({
     ...(inTrip ? { label: 'В поездке', tone: 'green', step: 3, note: 'Билеты и ваучер в карточке поездки' } : stages[trip.status]), id, group: 'Активные', city: 'Казань',
     details: formatRange(trip.status === 'changed' ? shiftRange(trip.range) : trip.range) + ', ' + trip.goal.toLowerCase(),
     amount: booking(trip).total + (trip.status === 'changed' ? dateChangeFee : 0), action: 'Открыть',
   }));
-  const items = [...live, ...samples.map((sample) => sample.id === 'minsk' && reportConfirmed
+  const items = [...live, ...samples.map((sample): TripCard => sample.id === 'minsk' && reportConfirmed
     ? { ...sample, label: 'Закрыта', tone: 'muted', step: 5, action: 'Документы', note: 'Отчёт подтверждён' } : sample)];
   const count = (group: TripGroup) => items.filter((trip) => trip.group === group).length;
   const total = samples.reduce((sum, item) => sum + (item.amount ?? 0), 0);
@@ -154,7 +155,7 @@ export function Trips({ saved, onOpen, onNew }: { saved: SavedTrip[]; onOpen: (i
               {items.filter((trip) => trip.group === group).map((item) => <article className="card trip-card" key={item.id}>
                 <div className="trip-card-head">
                   <IconTile name={group === 'Прошедшие' ? 'doc' : group === 'Черновики' ? 'calendar-tile' : 'plane'} />
-                  <div><h3>{item.city}<span className={'status-badge ' + item.tone}>{item.label}</span></h3><small>{item.details}</small></div>
+                  <div><h3>{item.city}<Badge tone={badgeTones[item.tone]}>{item.label}</Badge></h3><small>{item.details}</small></div>
                   <strong className="trip-price">{item.amount === undefined ? '—' : rub(item.amount)}</strong>
                 </div>
                 <ol className="mini-timeline" aria-label="Статус поездки">
@@ -193,7 +194,7 @@ export function Trips({ saved, onOpen, onNew }: { saved: SavedTrip[]; onOpen: (i
       <p>{details.details}</p><p>{details.note}</p>
       {details.id === 'minsk' && !reportConfirmed && <Button onClick={() => {
         setReportConfirmed(true);
-        try { localStorage.setItem('t-chemodany-minsk-report', 'confirmed'); } catch { /* The confirmation still works in this session. */ }
+        try { sessionStorage.setItem('t-chemodany-v3-minsk-report', 'confirmed'); } catch { /* The confirmation still works in this session. */ }
         setDetails(undefined);
       }}>Подтвердить отчёт</Button>}
       {details.group === 'Черновики' && <p>В демо для оформления доступна поездка в Казань.</p>}
@@ -227,7 +228,7 @@ export function Rules() {
         {limitTables.map((section) => <section className="card rule-card" key={section.title}>
           <div className="rule-heading"><IconTile name={section.icon} /><div><h2>{section.title}</h2><small>{section.copy}</small></div></div>
           <div className="rules-table"><table><thead><tr>{section.header.map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
-            <tbody>{section.rows.map(([label, amount], index) => <tr key={label}><td>{label}{index === section.current && <span className="status-badge blue">ваша поездка</span>}</td><td>{amount}</td></tr>)}</tbody>
+            <tbody>{section.rows.map(([label, amount], index) => <tr key={label}><td>{label}{index === section.current && <Badge tone="info">ваша поездка</Badge>}</td><td>{amount}</td></tr>)}</tbody>
           </table></div>
         </section>)}
         <section className="card rule-card">
