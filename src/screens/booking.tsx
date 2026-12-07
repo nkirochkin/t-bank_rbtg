@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router-dom';
-import { Banner, Breadcrumbs, Button, Checkbox, Chip, Icon, IconTile, Modal, Progress, Terms } from '../components/ui';
+import { Banner, Breadcrumbs, Button, Checkbox, Chip, Icon, IconTile, TripTotal, Modal, Progress, Terms } from '../components/ui';
 import { booking, flightLimit, flightTotal, goals, hotelNightLimit, hotels, rub, type Trip } from '../data/trip';
 
 import { FlightTickets } from '../components/FlightTickets';
@@ -139,17 +139,16 @@ function Limit({ label, value, max }: { label: string; value: number; max: numbe
 }
 
 export function Summary({ trip, review = false, onContinue, update }: { trip: Trip; review?: boolean; onContinue: () => void; update: UpdateTrip }) {
-  const { hotel, total, lodging, over, nights } = booking(trip);
+  const { hotel, total, allowance, lodging, over, nights } = booking(trip);
   const [accepted, setAccepted] = useState(review);
   const [editing, setEditing] = useState(false);
   return <section className="card summary">
-    <div className="summary-price"><small>Поездка обойдётся в</small><strong>{rub(total)}</strong></div>
+    <div className="summary-price"><TripTotal booking={rub(total - allowance)} perDiem={rub(allowance)} total={rub(total)} /></div>
     <Limit label="Билеты" value={flightTotal} max={flightLimit} />
     {hotel ? <Limit label="Отель" value={lodging} max={hotelNightLimit * nights} /> : <div className="summary-line"><span>Отель</span><strong>Не нужен</strong></div>}
     {review && (over > 0 || trip.note) && <div className="review-note"><div><strong>Комментарий для Ирины</strong><Button small tone="ghost" onClick={() => setEditing(!editing)}>Изменить</Button></div>
       {editing ? <textarea aria-label="Комментарий для Ирины" value={trip.note} onChange={(event) => update({ note: event.target.value })} /> : <p>{trip.note || trip.hotelReason}</p>}
     </div>}
-    <div className="summary-line"><span>Суточные</span><strong>по норме</strong></div>
     <div className="summary-line summary-manager"><span>Согласует</span><strong>{review ? 'Ирина, владелец бюджета' : 'Ирина Мекрюкова'}</strong></div>
     <Checkbox checked={accepted} onChange={setAccepted}>Ознакомлен с условиями командировки</Checkbox>
     <Button className="block" disabled={!accepted || (!hotel && !trip.hotelReason)} onClick={onContinue}>Отправить на согласование</Button>

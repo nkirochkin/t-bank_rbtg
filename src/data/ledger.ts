@@ -1,3 +1,4 @@
+import { loadVersioned, storeVersioned } from '../domain/store';
 import { initialTrip, type Trip } from './trip';
 
 export type SavedTrip = { id: string; trip: Trip; changeReason: string; autoTravelAt?: number; inTrip?: boolean };
@@ -8,24 +9,22 @@ export type DemoState = {
 };
 
 const storageKey = 't-chemodany-demo-v2';
+const storageVersion = 3;
+const sessionStore = {
+  getItem: (key: string) => window.sessionStorage.getItem(key),
+  setItem: (key: string, value: string) => window.sessionStorage.setItem(key, value),
+};
+
+function isDemoState(value: unknown): value is DemoState {
+  const state = value as Partial<DemoState> | null;
+  return Array.isArray(state?.saved) && Boolean(state.draft?.range);
+}
 
 export function loadDemo(): DemoState {
-  const initial = { draft: initialTrip, selectedId: null, saved: [] };
-  try {
-    const raw = localStorage.getItem(storageKey);
-    if (!raw) return initial;
-    const state = JSON.parse(raw) as DemoState;
-    if (Array.isArray(state.saved) && state.draft?.range) return state;
-  } catch {
-    // The demo remains usable when browser storage is unavailable.
-  }
-  return initial;
+  return loadVersioned(sessionStore, storageKey, storageVersion, isDemoState)
+    ?? { draft: initialTrip, selectedId: null, saved: [] };
 }
 
 export function storeDemo(state: DemoState) {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(state));
-  } catch {
-    // Continue in memory when the browser restricts storage.
-  }
+  storeVersioned(sessionStore, storageKey, storageVersion, state);
 }
