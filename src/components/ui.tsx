@@ -47,6 +47,30 @@ export function ButtonLink({ to, tone = 'secondary', children }: { to: string; t
   return <Link className={'button ' + tone} to={to}>{children}</Link>;
 }
 
+type NoticeTone = 'info' | 'warning' | 'success' | 'negative';
+
+export function Notification({ tone, title, children, action }: {
+  tone: NoticeTone; title: string; children?: ReactNode; action?: ReactNode;
+}) {
+  return <section className={'notification notification-' + tone}>
+    <Icon name={'notice-' + tone} />
+    <div><strong>{title}</strong>{children && <div className="notification-copy">{children}</div>}</div>
+    {action && <div className="notification-action">{action}</div>}
+  </section>;
+}
+
+export function Badge({ tone = 'neutral', children }: { tone?: NoticeTone | 'neutral'; children: ReactNode }) {
+  return <span className={'badge badge-' + tone}>{children}</span>;
+}
+
+export function TripTotal({ booking, perDiem, total }: { booking: string; perDiem: string; total: string }) {
+  return <dl className="trip-total">
+    <div><dt>Бронь</dt><dd>{booking}</dd></div>
+    <div><dt>Суточные</dt><dd>{perDiem}</dd></div>
+    <div><dt>Поездка</dt><dd>{total}</dd></div>
+  </dl>;
+}
+
 export function Breadcrumbs({ children }: { children: ReactNode }) {
   return <nav className="breadcrumbs" aria-label="Хлебные крошки"><Link to="/trips">Поездки</Link><Icon name="separator" /><span>{children}</span></nav>;
 }
