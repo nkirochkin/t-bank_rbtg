@@ -134,7 +134,15 @@ try {
   await page.getByText('Цена изменилась', { exact: true }).waitFor();
   await button('Проверить и отправить').click();
   await page.getByText('Рейс 07:40 закончился', { exact: true }).waitFor();
-  await page.locator('.workflow-flight-option').getByRole('button', { name: 'Выбрать' }).first().click();
+  const flights = page.getByRole('heading', { name: 'Перелёты', exact: true }).locator('../..');
+  assert.equal(await flights.locator('.workflow-ticket').count(), 2);
+  assert.equal(await flights.getByText('08:05', { exact: true }).count(), 0);
+  await flights.getByRole('button', { name: 'Заменить', exact: true }).click();
+  const replacement = page.getByRole('dialog', { name: 'Выберите рейс' });
+  await replacement.getByText('08:05', { exact: true }).waitFor();
+  await replacement.getByRole('button', { name: 'Выбрать', exact: true }).click();
+  await replacement.waitFor({ state: 'hidden' });
+  await flights.getByText('08:05', { exact: true }).waitFor();
   await submit();
 
   await start('approve-price-diff');
