@@ -84,7 +84,7 @@ export function Progress({ label, step }: { label: string; step: 1 | 2 | 3 }) {
 }
 
 export function Banner({ image, title, caption, light = false }: { image: string; title: string; caption: string; light?: boolean }) {
-  return <section className={'banner' + (light ? ' banner-light' : '')} style={{ backgroundImage: 'url(/art/' + image + '.jpg)' }}>
+  return <section className={'banner banner-' + image + (light ? ' banner-light' : '')} style={{ backgroundImage: 'url(/art/' + image + '.jpg)' }}>
     <h2>{title}</h2><p>{caption}</p>
   </section>;
 }
