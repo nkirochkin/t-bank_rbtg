@@ -205,6 +205,7 @@ export function Selection({ trip, dispatch, openReview, checkPrice, phase, guide
   const [submitted, setSubmitted] = useState(guided?.error === 'no-hotel');
   const reasonGroup = useRef<HTMLDivElement>(null);
   const missingReason = submitted && trip.hotel === null && !trip.noHotelReason;
+  const flightGone = Boolean(trip.alternatives?.length && trip.alternatives.some((option) => option.flightOut && option.flightOut.id !== trip.flightOut?.id));
   const selectReason = (reason: NoHotelReason) => {
     if (reason === 'other' && guided?.error) onGuideAdvance();
     else if (reason === 'other') setModal('other'); else dispatch({ type: 'setNoHotelReason', reason });
@@ -214,14 +215,22 @@ export function Selection({ trip, dispatch, openReview, checkPrice, phase, guide
       subtitle={tripDates(trip) + ', ' + trip.form.purpose.toLowerCase() + ' в ' + localClock(trip.form.meetingAt, cityOf(trip).timeZone)} />
     <div className="columns booking-columns">
       <div className="stack">
-        {phase === 'updated' && <Notification tone="info" title="Цена изменилась">Отель подорожал на {rub(trip.totals.booking - (trip.previousBooking ?? trip.totals.booking))}, но всё ещё в лимите. Ирине хватит одной кнопки</Notification>}
+        {phase === 'updated' && <Notification tone="info" title="Цена изменилась">Отель подорожал на {rub(trip.totals.booking - (trip.previousBooking ?? trip.totals.booking))}, но всё ещё в лимите</Notification>}
         <section className="card stack">
           <div className="card-heading"><IconTile name="plane" /><h2>Перелёты</h2><strong>{rub(trip.totals.flights)}</strong></div>
-          {trip.alternatives && <Notification tone="warning" title="Рейс закончился">Выберите ближайший вариант в лимите</Notification>}
-          <Tickets trip={trip} />
+          {flightGone ? <div className="stack">
+            {trip.flightOut && <Ticket flight={trip.flightOut} trip={trip} />}
+            <Notification tone="warning" title={'Рейс ' + (trip.flightOut ? localClock(trip.flightOut.departAt) + ' ' : '') + 'закончился'}>
+              Выберите рейс на {trip.flightOut ? new Date(trip.flightOut.departAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' }) : 'эту дату'}, ближайшие в лимите ниже
+            </Notification>
+            {trip.alternatives!.map((option, index) => option.flightOut && <div className="workflow-flight-option" key={index}>
+              <Ticket flight={option.flightOut} trip={trip} />
+              <Button small tone="secondary" onClick={() => dispatch({ type: 'pickAlternative', index })}>Выбрать</Button></div>)}
+            {trip.flightBack && <Ticket flight={trip.flightBack} trip={trip} />}
+          </div> : <Tickets trip={trip} />}
           <div className="workflow-card-foot"><small>Прилёт к встрече, вылет после окончания</small><Button small tone="secondary" onClick={() => setModal('flight')}>Заменить</Button></div>
         </section>
-        <Alternatives trip={trip} dispatch={dispatch} />
+        {!flightGone && <Alternatives trip={trip} dispatch={dispatch} />}
         {trip.hotel ? <ReadyHotel trip={trip} remove={() => { dispatch({ type: 'removeHotel' }); setSubmitted(false); }} />
           : <section className="card stack" ref={reasonGroup}>
             <div className="workflow-card-foot"><div className="card-heading"><IconTile name="hotel" /><div>
@@ -254,7 +263,8 @@ export function Selection({ trip, dispatch, openReview, checkPrice, phase, guide
         if (dispatch({ type: trip.comment ? 'setComment' : 'setOverLimitReason', text }).ok) setModal(undefined);
       }} />}
     {modal === 'flight' && <Modal title="Выберите рейс" onClose={() => setModal(undefined)}>
-      {catalogForDates(trip.form).flights.filter((flight) => !flight.id.endsWith('-eve')).map((flight) => <div className="stack" key={flight.id}>
+      {catalogForDates(trip.form).flights.filter((flight) => !flight.id.endsWith('-eve')).map((flight, index, list) => <div className="stack" key={flight.id}>
+        {list[index - 1]?.dir !== flight.dir && <small className="workflow-flight-group">{(flight.dir === 'out' ? 'Туда, ' : 'Обратно, ') + new Date(flight.departAt).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' })}</small>}
         <Ticket flight={flight} trip={trip} /><Button small tone="secondary" onClick={() => {
           if (dispatch({ type: 'selectFlight', flightId: flight.id }).ok) setModal(undefined);
         }}>Выбрать</Button></div>)}
