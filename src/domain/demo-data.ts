@@ -103,10 +103,11 @@ export const pastTrips = [
 ] as const;
 
 const quoteAtSubmit = { hotel: { ...azimut, pricePerNight: 5000 } };
-const quoteUnderTenPercent = { hotel: { ...azimut, pricePerNight: 5400 } };
-const quoteAboveTenPercent = { hotel: { ...azimut, pricePerNight: 6200 } };
+const quoteUnderTenPercent = { flightOut: { ...kazanFlights[0], price: 7000 } };
+const quoteAboveTenPercent = { hotel: { ...azimut, pricePerNight: 6300 } };
 const [out, alternativeOut, back] = kazanFlights;
 const replacementHotel = demoCatalog.hotels[2];
+const suvar = demoCatalog.hotels[1];
 const original = { form: defaultForm, flightOut: out, flightBack: back, hotel: azimut };
 
 const nextDay = (value: string) => new Date(Date.parse(value) + 86_400_000).toISOString();
@@ -129,9 +130,9 @@ export const scenarioSeeds = {
   'price-increased': { quoteAtPurchase: quoteUnderTenPercent },
   'no-hotel': { removeHotel: true },
   'add-hotel': { removeHotel: true, hotelId: 'azimut' },
-  'check-prices': { quoteAtSubmit, alternatives: [{ ...original, flightOut: alternativeOut, hotel: quoteAtSubmit.hotel }] },
+  'check-prices': { quoteAtSubmit, alternatives: [{ ...original, flightOut: { ...alternativeOut, price: 6600 } }] },
   'approve-price-diff': { quoteAtPurchase: quoteAboveTenPercent, alternatives: [{ ...original, hotel: replacementHotel }] },
-  'booking-changed': { alternatives: [{ ...original, hotel: replacementHotel, flightOut: alternativeOut }] },
+  'booking-changed': { alternatives: [{ ...original, hotel: suvar }, { ...original, hotel: replacementHotel }] },
 } as const;
 
 export function createDemoTrip() {
