@@ -17,8 +17,11 @@
 .live-phrase button { border: 0; position: relative; background: transparent; padding: 0 0 .11em; border-bottom: 4px solid var(--accent); color: inherit; font: inherit; letter-spacing: inherit; }
 .live-phrase .empty { color: #0b2a5566; border-color: #0b2a5533; }
 .live-phrase [data-active="true"] { border-color: var(--accent); box-shadow: 0 2px var(--accent); }
-.live-caret { display: inline-block; vertical-align: baseline; width: 3px; height: .87em; margin-left: .09em; background: var(--blue); animation: live-blink 1s steps(2) infinite; }
-@keyframes live-blink { 50% { opacity: 0; } }
+.live-caret { display: inline-block; vertical-align: baseline; width: 3px; height: .87em; margin-left: .09em; background: var(--blue); animation: live-blink 1s ease-in-out infinite; }
+@keyframes live-blink {
+  0%, 20%, 100% { opacity: 1; }
+  55%, 70% { opacity: .15; }
+}
 .live-search { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; align-items: stretch; gap: 4px; width: min(1120px, 100%); margin-top: 40px; padding: 8px; border-radius: var(--radius-card); background: var(--surface); box-shadow: 0 16px 40px -8px #1a1a261a; }
 .live-search > .button { border-radius: var(--radius-lg); }
 .live-search-control { position: relative; min-width: 0; }
@@ -91,14 +94,37 @@
 .workflow-hotel-title p { margin: 10px 0; }
 .workflow-hotel-price { display: grid; justify-items: end; gap: 4px; text-align: right; }
 .workflow-hotel-price > strong { font-size: 20px; white-space: nowrap; }
+.hotel-rating { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .hotel-rating .badge { margin-inline-start: 0; }
+.hotel-rating a { color: #336fee; font-size: 14px; }
+.hotel-rating a:hover { text-decoration: underline; }
 .workflow-hotel-foot { align-items: end; margin-top: 16px; }
 .workflow-hotel-foot small { display: block; }
 .workflow-invalid-chips .chip[aria-pressed="false"] { box-shadow: inset 0 0 0 1px var(--error-border); }
 .workflow-map-target { scroll-margin-top: 88px; }
 .hotel-photo-empty { display: grid; place-items: center; background: var(--surface-2); }
 
-.workflow-date-edit { padding: 16px; background: var(--surface-2); border-radius: var(--radius-lg); }
+.workflow-date-edit { display: grid; gap: 6px; }
+.workflow-date-edit .field { background: #f4f6fa; line-height: 24px; }
+.workflow-date-edit .field input { font: inherit; }
+.workflow-date-edit .field-date > .icon { width: 20px; height: 20px; }
+.journey-date-aside .banner h2 { max-width: min(57%, 188px); font-weight: 700; }
+.journey-date-aside .banner p { max-width: min(57%, 180px); font-weight: 500; }
+.journey-date-aside .workflow-journey-totals h2 { font-size: 20px; line-height: 28px; font-weight: 500; }
+.journey-date-aside .workflow-journey-totals .detail-row { gap: 12px; }
+.journey-date-aside .detail-row strong { font: 500 15px/20px var(--font-body); }
+.journey-date-aside .workflow-journey-totals .detail-row > .close { width: 32px; height: 32px; }
+.journey-date-aside .workflow-journey-totals .detail-row > .close .icon { width: 16px; height: 16px; }
+.journey-date-aside .detail-row > .close:disabled { opacity: .4; }
+.journey-date-aside .workflow-summary-total > span { color: var(--text); font-size: 17px; }
+.journey-date-note { margin-top: -4px; color: #7a8494; text-align: center; }
+.no-hotel-reasons .chip { min-height: 32px; padding: 6px 12px; border-radius: 16px; font-size: 14px; }
+.no-hotel-reasons .chip:nth-child(1) { width: min(100%, 222px); }
+.no-hotel-reasons .chip:nth-child(2) { width: min(100%, 261px); }
+.no-hotel-reasons .chip:nth-child(3) { width: min(100%, 73px); }
+.no-hotel-reasons .chip[aria-pressed="false"] { background-color: #f4f6fa; color: #333; }
+.my-trip-filters .chip { border-radius: 16px; }
+.my-trip-filters .chip[aria-pressed="false"] { background-color: #fff; }
 .workflow-journey-totals .detail-row > .close { margin-left: auto; }
 .workflow-rules-table { width: 100%; border-collapse: collapse; }
 .workflow-rules-table td, .workflow-rules-table th { padding: 12px 0; border-bottom: 1px solid var(--divider); text-align: left; }
@@ -497,9 +523,6 @@ body:has(.workflow-messenger) .demo-bar { bottom: 88px; }
     column-gap: 8px;
   }
   .workflow-hotel-external { display: inline-flex; align-items: center; }
-  .hotel-rating { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-  .hotel-rating a { color: #336fee; font-size: 14px; }
-  .hotel-rating a:hover { text-decoration: underline; }
   .workflow-hotel-address {
     display: flex;
     align-items: center;

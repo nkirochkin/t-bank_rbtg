@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Badge, Banner, Breadcrumbs, Button, ButtonLink, Chip, Disclosure, Icon, IconTile, Modal, Notification, Progress, TripTotal } from '../components/ui';
 import { dateLabel, daysLabel, formatRange, nightsLabel } from '../data/calendar';
 import { hotels as mapHotels, rub } from '../data/trip';
-import { catalogForDates, demoCatalog, noHotelLabels } from '../domain/demo-data';
+import { airline, catalogForDates, demoCatalog, noHotelLabels } from '../domain/demo-data';
 import { localDateTime } from '../domain/policy';
 import { canResubmit, type Action, type Result } from '../domain/trip';
 import type { Step } from '../demo/scenarios';
@@ -12,9 +12,9 @@ import type { Flight, Hotel, NoHotelReason, Trip, TripState } from '../domain/ty
 
 const HotelMap = lazy(() => import('../components/HotelMap').then(({ HotelMap }) => ({ default: HotelMap })));
 export type Dispatch = (action: Action) => Result;
-export const cityOf = (trip: Trip) => demoCatalog.cities.find((city) => city.id === trip.form.cityId)!;
+export const cityOf = (trip: Pick<Trip, 'form'>) => demoCatalog.cities.find((city) => city.id === trip.form.cityId)!;
 export const localClock = (at: string, zone = 'Europe/Moscow') => localDateTime(at, zone).slice(11);
-export const tripRange = (trip: Trip) => ({
+export const tripRange = (trip: Pick<Trip, 'form'>) => ({
   start: localDateTime(trip.form.meetingAt, cityOf(trip).timeZone).slice(0, 10),
   end: localDateTime(trip.form.backAt, cityOf(trip).timeZone).slice(0, 10),
 });
@@ -49,7 +49,7 @@ export function Ticket({ flight, trip }: { flight: Flight; trip: Trip }) {
   const duration = Math.round((Date.parse(flight.arriveAt) - Date.parse(flight.departAt)) / 60000);
   return <article className="workflow-ticket" aria-label={flight.dir === 'out' ? 'Билет туда' : 'Билет обратно'}>
     <div className="workflow-ticket-main">
-      <div className="workflow-ticket-label"><span>{flight.carrier === 'Аэрофлот' ? <img className="workflow-carrier-logo" src="/icons/aeroflot.png" alt="" /> : <Icon name="plane" />}{flight.carrier ?? 'Перелёт'}</span><small>{flight.id.startsWith('SU1190') ? 'SU 1190 · ' : ''}эконом</small></div>
+      <div className="workflow-ticket-label"><span><img className="workflow-carrier-logo" src="/icons/aeroflot.png" alt="" />{airline}</span><small>{flight.id.startsWith('SU1190') ? 'SU 1190 · ' : ''}эконом</small></div>
       <div className="workflow-ticket-route">
         <div><strong>{localClock(flight.departAt, fromZone)}</strong><small>{flight.from}</small></div>
         <div className="workflow-ticket-duration"><small>{Math.floor(duration / 60)} ч {duration % 60} мин</small><span /></div>
@@ -89,7 +89,7 @@ function CostAside({ trip, primary, returned, onEdit, showPrices }: {
       <TripLimits trip={trip} />
       {(onEdit || text) && <div className="workflow-comment"><div><strong>Комментарий</strong>
         {onEdit && <button type="button" className="workflow-comment-edit" onClick={onEdit}>{text ? 'Изменить' : 'Добавить'}</button>}</div>{text && <p>{text}</p>}</div>}
-      <div className="summary-line"><span>Суточные</span><strong>по норме</strong></div>
+      <div className="summary-line"><span>Суточные</span><strong>{rub(trip.totals.perDiem)}</strong></div>
       <div className="summary-line summary-manager"><span>Согласует</span><strong>Ирина Соколова</strong></div>
       {primary}
       {!showPrices && <small>{returned ? 'Кнопка станет активной, когда отель заменён' : 'Пока руководитель не ответил, заявку можно поменять или отозвать'}</small>}
@@ -137,7 +137,7 @@ export function ReadyHotel({ trip, remove, travelling = false }: { trip: Trip; r
   const tags = hotel.id === 'azimut' ? ['Завтрак', 'Wi-Fi', 'Фитнес', 'Поздний выезд'] : info?.tags;
   return <section className="card workflow-ready-hotel">
     {photos.length > 0 && <div className="workflow-gallery">
-      <button type="button" className="workflow-gallery-main" aria-label="Открыть фотографии отеля" onClick={() => setPhoto(0)}><img src={photos[0].preview} alt={hotel.name} /></button>
+      <button type="button" className="workflow-gallery-main" aria-label="Открыть фотографии отеля" onClick={() => setPhoto(0)}><img src={photos[0].full} alt={hotel.name} /></button>
       <button type="button" onClick={() => setPhoto(secondaryPhoto)} aria-label={secondaryPhoto ? "Ещё фото" : "Фото отеля"}><img src={photos[secondaryPhoto].preview} alt="" /><span>{secondaryPhoto ? "+" + (photos.length - 1) + " фото" : "Фото"}</span></button>
       <button type="button" onClick={() => setMapOpen(true)}><img src="/art/map.jpg" alt="" /><Icon name="pin" className="workflow-hotel-map-pin" /><span>На карте</span></button>
     </div>}
@@ -162,7 +162,7 @@ export function ReadyHotel({ trip, remove, travelling = false }: { trip: Trip; r
     </div><div className="actions">
       {remove && <Button tone="secondary" small onClick={remove}>Отель не нужен</Button>}
       {travelling && <Button tone="secondary" small onClick={() => setMapOpen(true)}>Маршрут</Button>}
-      <Link className="button secondary small" to={travelling ? "/hotels?change=1" : "/hotels"}>Заменить</Link>
+      {!trip.pending && <Link className="button secondary small" to={travelling ? "/hotels?change=1" : "/hotels"}>Заменить</Link>}
     </div></div>
     {mapOpen && <HotelMapDialog hotel={hotel} onClose={() => setMapOpen(false)} />}
     {photo !== undefined && <HotelGallery hotel={hotel} start={photo} reviews={info?.reviews} onClose={() => setPhoto(undefined)} />}
@@ -241,7 +241,7 @@ export function Selection({ trip, dispatch, openReview, checkPrice, phase, guide
             <div className="workflow-card-foot"><div className="card-heading"><IconTile name="hotel" /><div>
               <h2>{trip.hotel === null ? 'Отель не нужен' : 'Отель не выбран'}</h2><small>{trip.hotel === null ? 'Отметьте причину, её увидит руководитель' : 'Выберите отель или укажите, почему он не нужен'}</small>
             </div></div><ButtonLink to="/hotels">{trip.hotel === null ? 'Вернуть отель' : 'Выбрать отель'}</ButtonLink></div>
-            {trip.hotel === null ? <div className={'chips' + (missingReason ? ' workflow-invalid-chips' : '')}>
+            {trip.hotel === null ? <div className={'chips no-hotel-reasons' + (missingReason ? ' workflow-invalid-chips' : '')}>
               {Object.entries(noHotelLabels).map(([reason, label]) => <Chip key={reason} selected={trip.noHotelReason === reason} onClick={() => selectReason(reason as NoHotelReason)}>{label}</Chip>)}
             </div> : <Button small tone="ghost" onClick={() => dispatch({ type: 'removeHotel' })}>Отель не нужен</Button>}
             {missingReason && <small role="alert" className="field-error">Выберите причину, чтобы отправить заявку</small>}
@@ -280,10 +280,10 @@ export function Selection({ trip, dispatch, openReview, checkPrice, phase, guide
   </main>;
 }
 
-export function HotelsScreen({ trip, choose, mapOpen, mode = 'select', remove, reserve, mapOnly, over = false }: {
+export function HotelsScreen({ trip, choose, mapOpen, mode = 'select', remove, reserve, mapOnly, over = false, changeError }: {
   trip: Trip; choose: (hotel: Hotel, reason?: string) => void; mapOpen: boolean;
   mode?: 'select' | 'add' | 'change' | 'availability'; remove?: () => void;
-  reserve?: (index: number) => void; mapOnly?: boolean; over?: boolean;
+  reserve?: (index: number) => void; mapOnly?: boolean; over?: boolean; changeError?: string;
 }) {
   const filters = ['Ближе к встрече', 'Дешевле', 'С завтраком', 'Только в лимите'];
   const [filter, setFilter] = useState(filters[0]);
@@ -316,7 +316,7 @@ export function HotelsScreen({ trip, choose, mapOpen, mode = 'select', remove, r
     const cover = hotelPhotos(hotel)[0];
     return <article key={hotel.id} className={'hotel-card card' + (focused === hotel.id ? ' hotel-selected' : '')}
       ref={(node) => { cards.current[hotel.id] = node; }}>
-      {cover ? <button className="hotel-photo" type="button" aria-label={'Фото отеля «' + hotel.name + '»'} onClick={() => setGalleryHotel(hotel)}><img src={cover.preview} alt="" /></button> : <div className="hotel-photo hotel-photo-empty"><IconTile name="hotel" /></div>}
+      {cover ? <button className="hotel-photo" type="button" aria-label={'Фото отеля «' + hotel.name + '»'} onClick={() => setGalleryHotel(hotel)}><img src={cover.full} alt="" loading="lazy" /></button> : <div className="hotel-photo hotel-photo-empty"><IconTile name="hotel" /></div>}
       <div className="hotel-copy"><h2>{hotel.name} {hotel.stars && <span className="stars">{'★'.repeat(hotel.stars)}</span>}</h2>
         {hotel.rating && <div className="hotel-rating"><Badge tone="success">★ {String(hotel.rating).replace('.', ',')}</Badge>
           {hotel.supplierReviewsUrl ? <a href={hotel.supplierReviewsUrl} target="_blank" rel="noopener noreferrer">{hotelInfo[hotel.id]?.reviews}</a> : <small>{hotelInfo[hotel.id]?.reviews}</small>}</div>}
@@ -358,7 +358,8 @@ export function HotelsScreen({ trip, choose, mapOpen, mode = 'select', remove, r
         </>
           : (mode === 'change' || mode === 'add') && <>
             <Button disabled={!selected || selected.id === trip.hotel?.id} onClick={() => selected && choose(selected, choseCause || undefined)}>Отправить заявку Ирине</Button>
-            {mode === 'change' && <Button tone="secondary" onClick={remove}>Отель больше не нужен</Button>}
+            {changeError && <p className="field-error" role="alert">{changeError}</p>}
+            {mode === 'change' && trip.status !== 'in_trip' && <Button tone="secondary" onClick={remove}>Отель больше не нужен</Button>}
             <small>{mode === 'add' ? 'Пока Ирина не ответила, поездка остаётся без отеля. Бронируем сразу после её ответа.' : 'Пока Ирина не ответила, действует текущая бронь.'}</small>
           </>}
       </section>

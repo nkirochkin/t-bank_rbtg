@@ -192,6 +192,31 @@ test('a cheaper hotel that loses breakfast still requires a decision', () => {
   assert.equal(decided.trip.hotel.id, 'tatarstan');
 });
 
+test('hotel replacement during a trip keeps the current booking until the manager approves', () => {
+  const at = '2026-12-02T18:00:00+03:00';
+  const booked = act(purchase(), { type: 'completePurchase', quote: {} }, 'bot');
+  const travelling = act(booked, { type: 'startTrip' }, 'bot', at);
+  const hotel = demoCatalog.hotels.find((entry) => entry.id === 'tatarstan');
+  const replacement = { type: 'requestChange', changeType: 'hotel_replace', after: { ...travelling.trip, hotel } };
+  const waiting = act(travelling, replacement, 'anton', at);
+
+  assert.equal(waiting.trip.status, 'in_trip');
+  assert.equal(waiting.trip.hotel.id, 'azimut');
+  assert.equal(waiting.trip.pending.kind, 'approve_change');
+  assert.equal(waiting.messages.at(-1).kind, 'change_card');
+  assert.equal(applyAction(waiting, replacement, context('anton', at)).code, 'FORBIDDEN');
+  assert.equal(applyAction(travelling, { ...replacement, changeType: 'dates' }, context('anton', at)).code, 'FORBIDDEN');
+
+  const approved = act(waiting, { type: 'approveChange' }, 'irina', at).trip;
+  assert.equal(approved.status, 'in_trip');
+  assert.equal(approved.hotel.id, 'tatarstan');
+  assert.equal(approved.pending, undefined);
+  assert.equal(approved.flightOut, travelling.trip.flightOut);
+  const declined = act(waiting, { type: 'declineChange', text: 'Оставим как было' }, 'irina', at).trip;
+  assert.equal(declined.hotel.id, 'azimut');
+  assert.equal(declined.pending, undefined);
+});
+
 test('approving a supplier quote changes only prices on the selected itinerary', () => {
   const form = { ...defaultForm, meetingAt: '2026-12-03T11:00:00+03:00', backAt: '2026-12-05T20:00:00+03:00' };
   const built = buildTrip(form, { id: 'later', grade: 'specialist', at: demoNow, catalog: catalogForDates(form) });

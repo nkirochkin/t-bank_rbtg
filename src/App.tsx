@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { Header } from './components/ui';
-import { autoApprovalDelayMs, catalogForDates, createDemoTrip, demoNow, scenarioSeeds, users } from './domain/demo-data';
+import { autoApprovalDelayMs, catalogForDates, createDemoTrip, dateChangeSurcharge, demoNow, scenarioSeeds, users } from './domain/demo-data';
 import { calculateCosts } from './domain/policy';
 import { loadVersioned, storeVersioned } from './domain/store';
 import { applyAction, buildTrip, type Action, type Result } from './domain/trip';
@@ -353,7 +353,11 @@ export function App() {
       return;
     }
     if (params.get('change') === '1') {
-      if (dispatch({ type: 'requestChange', changeType: 'hotel_replace', after: { ...trip, hotel }, reason }).ok) go('/status');
+      const result = dispatch({ type: 'requestChange', changeType: 'hotel_replace', after: { ...trip, hotel }, reason });
+      if (result.ok) go('/status');
+      else setError(result.code === 'NEEDS_TRAVEL_MANAGER'
+        ? 'Такую замену согласует тревел-менеджер'
+        : 'Не удалось отправить заявку на замену отеля');
       return;
     }
     if (dispatch({ type: 'selectHotel', hotelId: hotel.id }).ok) {
@@ -370,7 +374,7 @@ export function App() {
     const result = buildTrip(form, { id: trip.id, grade: trip.grade, at: demoNow, catalog: catalogForDates(form) });
     if (!result.ok) return;
     const { flightOut, flightBack, limits } = result.state.trip;
-    const after: Itinerary = { form, flightOut, flightBack: flightBack && { ...flightBack, price: flightBack.price + 1800 }, hotel: trip.hotel };
+    const after: Itinerary = { form, flightOut, flightBack: flightBack && { ...flightBack, price: flightBack.price + dateChangeSurcharge }, hotel: trip.hotel };
     return { after, totals: calculateCosts(after, limits).totals };
   }
 
@@ -408,9 +412,12 @@ export function App() {
   const tripGuard = trip ? null : guarded;
   const inactive = trip?.status === 'returned' || trip?.status === 'draft';
   const review = selected && <ReviewScreen state={selected} dispatch={dispatch} error={error} send={send} />;
-  const journey = selected && <Journey state={selected} dispatch={dispatch} openChange={() => go('/change-dates')}
+  const guidedDateChange = guide?.step.commands?.[0]?.[0];
+  const dateDraft = guidedDateChange?.type === 'requestChange' && guidedDateChange.changeType === 'dates'
+    ? guidedDateChange : undefined;
+  const journey = selected && <Journey state={selected} dateDraft={dateDraft} dispatch={dispatch} openChange={() => go('/change-dates')}
     openReview={() => go('/returned')} startTrip={startTrip} withdraw={withdraw}
-    editingDates={path === '/change-dates'} requestDates={requestDates} previewDates={(start, end) => quoteDates(start, end)?.totals} />;
+    editingDates={path === '/change-dates'} dateError={error} requestDates={requestDates} previewDates={(start, end) => quoteDates(start, end)?.totals} />;
   function thread(managerRole: boolean, cabinet = false) {
     return <Thread key={String(managerRole)} inbox={demo.trips.filter((item) => item.messages.length > 0)}
       manager={managerRole} cabinet={cabinet} dialog={params.get('dialog') === 'support' ? 'support' : 'irina'}
@@ -448,7 +455,6 @@ export function App() {
   return <MotionConfig reducedMotion="user">
     <Header tripSection={Boolean(trip && trip.status !== 'draft' && ['/status', '/in-trip', '/returned', '/change-dates', '/thread', '/hotels', '/booking-options'].includes(path))}
       hero={path === '/'} dissolving={leaving} manager={manager} onReset={() => { if (path === '/') setLeaving(false); }} />
-    {error && path === '/change-dates' && <p className="container field-error" role="alert">{error}</p>}
     <AnimatePresence initial={false} mode="wait">
     <motion.div key={path} className="route-arrive"
       initial={{ opacity: 0, y: reduce || navigationType === 'POP' ? 0 : 8 }}
@@ -458,7 +464,7 @@ export function App() {
       <Route path="/" element={<SearchHero fields={demo.fields} onChange={(fields: SearchFields) => commit((value) => ({ ...value, fields }))} error={error} leaving={leaving} onSubmit={start} />} />
       <Route path="/loading" element={trip ? <LoadingScreen trip={trip} onDone={doneLoading} guided={Boolean(guide)} /> : guarded} />
       <Route path="/trip" element={trip ? inactive ? <Selection key={guideKey || trip.id} trip={trip} guided={guide?.step} onGuideAdvance={() => advance()} dispatch={dispatch} openReview={openReview} checkPrice={refreshOptions} phase={demo.priceStage} /> : <Navigate to="/status" replace /> : guarded} />
-      <Route path="/hotels" element={trip ? <HotelsScreen trip={trip} choose={choose} over={params.has('over')} mapOpen={params.has('map')} mapOnly={params.has('map') && !inactive} mode={params.has('change') ? 'change' : params.has('add') ? 'add' : 'select'}
+      <Route path="/hotels" element={trip ? <HotelsScreen trip={trip} choose={choose} changeError={error} over={params.has('over')} mapOpen={params.has('map')} mapOnly={params.has('map') && !inactive} mode={params.has('change') ? 'change' : params.has('add') ? 'add' : 'select'}
         remove={() => { if (dispatch({ type: 'requestChange', changeType: 'hotel_remove', after: { ...trip, hotel: null } }).ok) go('/status'); }} /> : guarded} />
       <Route path="/review" element={trip ? inactive ? review : <Navigate to="/status" replace /> : guarded} />
       <Route path="/returned" element={trip?.status === 'returned' ? review : tripGuard || <Navigate to="/status" replace />} />

@@ -5,8 +5,8 @@ import { Badge, Banner, Breadcrumbs, Button, ButtonLink, Chip, Disclosure, Icon,
 import { DatePicker } from '../components/DatePicker';
 import { daysLabel, nightsLabel } from '../data/calendar';
 import { rub } from '../data/trip';
-import { pastTrips } from '../domain/demo-data';
-import type { Trip, TripState } from '../domain/types';
+import { dateChangeFee, pastTrips } from '../domain/demo-data';
+import type { Itinerary, Trip, TripState } from '../domain/types';
 import { Alternatives, cityOf, EmployeeTripTotal, localClock, MoneyTotal, ReadyHotel, Tickets, tripDates, tripRange, type Dispatch } from './trips-ui';
 
 export const tripLabels: Record<Trip['status'], string> = {
@@ -87,9 +87,10 @@ function TripStepper({ active }: { active: number }) {
   </ol>;
 }
 
-export function Journey({ state, dispatch, openChange, openReview, startTrip, withdraw, editingDates, requestDates, previewDates }: {
+export function Journey({ state, dispatch, openChange, openReview, startTrip, withdraw, editingDates, dateDraft, dateError, requestDates, previewDates }: {
   state: TripState; dispatch: Dispatch; openChange: () => void; openReview: () => void;
   startTrip: () => void; withdraw: () => void; editingDates: boolean;
+  dateDraft?: { after: Itinerary; reason?: string }; dateError?: string;
   requestDates: (start: string, end: string, reason: string) => void;
   previewDates: (start: string, end: string) => Trip['totals'] | undefined;
 }) {
@@ -111,17 +112,18 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
     localClock(flight.departAt) + ' → ' + localClock(flight.arriveAt, cityOf(trip).timeZone);
   const flightCancelled = trip.alternatives && state.history.at(-1)?.type === 'flightCancelled';
   const noHotel = trip.hotel === null;
-  const title = flightCancelled ? 'Рейс отменили' : travelling ? 'Вы в поездке' : trip.status === 'cancelled' ? 'Поездка отменена'
+  const title = flightCancelled ? 'Рейс отменили' : travelling && change ? 'Замена отеля на согласовании'
+    : travelling ? 'Вы в поездке' : trip.status === 'cancelled' ? 'Поездка отменена'
     : change || pending ? 'На согласовании' : moved ? 'Даты перенесли' : price ? 'Ждём решения Ирины'
-      : trip.status === 'purchasing' ? 'Бронируем поездку' : approved && noHotel ? 'Поездка согласована без отеля' : 'Поездка согласована';
+      : trip.status === 'purchasing' && !editingDates ? 'Бронируем поездку' : approved && noHotel ? 'Поездка согласована без отеля' : 'Поездка согласована';
   const caption = flightCancelled ? 'Подобрали ближайшие варианты к встрече' : change ? 'Пока Ирина не ответила, поездка остаётся прежней'
     : pending ? 'Обычно отвечают за 3 часа. Напишем, как только будет решение'
     : moved ? 'Новые билеты уже на почте' : price ? 'Цена выросла больше чем на 10%' : travelling
       ? 'Билеты и документы под рукой' : 'Бронируем билеты и отель, обычно минут 15';
   const [dialog, setDialog] = useState<'tickets' | 'receipts' | 'cancel'>();
-  const [dates, setDates] = useState(() => tripRange(trip));
-  const [reason, setReason] = useState('');
   const currentDates = tripRange(trip);
+  const [dates, setDates] = useState(() => dateDraft ? tripRange(dateDraft.after) : currentDates);
+  const [reason, setReason] = useState(dateDraft?.reason ?? '');
   const proposed = editingDates && (dates.start !== currentDates.start || dates.end !== currentDates.end)
     ? previewDates(dates.start, dates.end) : undefined;
   return <main className="container">
@@ -142,7 +144,7 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
           <History state={state} />
         </Disclosure>
       </div>
-      <aside className="stack">
+      <aside className={'stack' + (editingDates ? ' journey-date-aside' : '')}>
         {replacedFlight && trip.flightOut ? <>
           <Banner image="flight-replaced" title="Рейс заменили" caption={'Вылет ' + tripDates(trip).split('–')[0] + ' в ' + localClock(trip.flightOut.departAt) + ', цена та же'} light />
           <section className="card stack">
@@ -153,24 +155,34 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
           </section>
         </> : <div className="journey-crossfade"><AnimatePresence initial={false}>
           <motion.div key={title + caption} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .24 }}>
-          <Banner image={flightCancelled ? 'flight-replaced' : travelling ? 'travel' : moved ? 'changed' : pending || price || change ? 'pending' : 'limit'} title={title} caption={caption} light={pending || Boolean(flightCancelled || price || change || moved)} /></motion.div></AnimatePresence></div>}
+          <Banner image={flightCancelled ? 'flight-replaced' : travelling && !change ? 'travel' : moved ? 'changed' : pending || price || change ? 'pending' : 'limit'} title={title} caption={caption} light={pending || Boolean(flightCancelled || price || change || moved)} /></motion.div></AnimatePresence></div>}
         <section className="card stack workflow-journey-totals">
           <h2>{cityOf(trip).name}, {tripDates(trip)}</h2>
           <div className="detail-row"><IconTile name="plane" /><div><strong>Перелёты</strong><small>2 рейса, эконом</small></div>
-            {approved && !trip.pending && <button className="close" type="button" aria-label="Изменить даты поездки" onClick={openChange}><Icon name="edit" /></button>}</div>
-          {editingDates && <form className="workflow-date-edit stack" onSubmit={(event) => { event.preventDefault(); requestDates(dates.start, dates.end, reason.trim()); }}>
-            <strong>Новые даты</strong><DatePicker value={dates} onChange={setDates} />
-            <label><small>Причина для руководителя</small><textarea value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Встречу перенесли на четверг" /></label>
-            <div className="actions"><Button type="submit" disabled={!reason.trim()}>Отправить заявку</Button><ButtonLink to="/status">Не менять</ButtonLink></div>
-            <small>Пока Ирина не ответила, поездка остаётся прежней.</small>
+            {editingDates ? <span className="close" aria-hidden="true"><Icon name="edit" /></span>
+              : approved && !trip.pending && <button className="close" type="button" aria-label="Изменить даты поездки" onClick={openChange}><Icon name="edit" /></button>}</div>
+          {editingDates && <form id="change-dates-form" className="workflow-date-edit" onSubmit={(event) => {
+            event.preventDefault();
+            requestDates(dates.start, dates.end, reason.trim());
+          }}>
+            <DatePicker value={dates} onChange={setDates} label="Новые даты" />
+            <label className="field"><span>Причина для руководителя</span><input value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Встречу перенесли на четверг" required /></label>
           </form>}
           <div className="detail-row"><IconTile name="hotel" /><div><strong>Отель</strong><small>{trip.hotel ? trip.hotel.name + ', ' + nightsLabel(trip.limits.nights) : 'Без отеля'}</small></div>
-            {approved && !trip.pending && !noHotel && <Link className="close" to="/change-hotel" aria-label="Изменить отель"><Icon name="edit" /></Link>}
+            {approved && !trip.pending && !noHotel && (editingDates
+              ? <button className="close" type="button" aria-label="Изменить отель" disabled><Icon name="edit" /></button>
+              : <Link className="close" to="/change-hotel" aria-label="Изменить отель"><Icon name="edit" /></Link>)}
           </div>
           {trip.pending?.kind === 'approve_add_hotel' && <Notification tone="info" title="Отель на согласовании">{trip.pending.hotel.name}</Notification>}
           <div className="detail-row"><IconTile name="wallet" /><div><strong>Суточные</strong><small>{daysLabel(trip.limits.nights + 1)}</small></div></div>
           <EmployeeTripTotal total={(proposed ?? trip.totals).total} />
-          <small>{priceChangedAtPurchase ? "Билеты подорожали на " + rub(trip.totals.booking - (trip.previousBooking ?? trip.totals.booking)) + ", в пределах 10%. Доплатили сами." : travelling ? 'Суточные уже на карте. После поездки отчёт соберём из броней сами.' : 'Если цена вырастет до 10%, доплатим сами. Если больше, спросим Ирину.'}</small>
+          {editingDates ? <>
+            <small>{proposed && <>Было {rub(trip.totals.total)}, обмен билетов {rub(dateChangeFee)} уже в сумме. </>}
+              Пока Ирина не ответила, едете {tripDates(trip)}. Заявка и решение попадут в историю заявки.</small>
+            {dateError && <p className="field-error" role="alert">{dateError}</p>}
+            <Button type="submit" form="change-dates-form" disabled={!proposed || !reason.trim()}>Отправить заявку</Button>
+            <ButtonLink to="/status" tone="ghost">Не менять</ButtonLink>
+          </> : <small>{priceChangedAtPurchase ? "Билеты подорожали на " + rub(trip.totals.booking - (trip.previousBooking ?? trip.totals.booking)) + ", в пределах 10%. Доплатили сами." : travelling ? 'Суточные уже на карте. После поездки отчёт соберём из броней сами.' : 'Если цена вырастет до 10%, доплатим сами. Если больше, спросим Ирину.'}</small>}
           {approved && noHotel && !trip.pending && <ButtonLink to="/hotels?add=1">Добавить отель</ButtonLink>}
           {trip.status === 'tickets_ready' && <Button onClick={startTrip}>Перейти к поездке</Button>}
         </section>
@@ -181,6 +193,7 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
             <Link className="button secondary small trip-document-chat" to="/thread?dialog=support" aria-label="Чат поддержки"><Icon name="trip-support" /></Link></div></section>
           : <div className="actions journey-status-actions"><ButtonLink to="/thread?dialog=support" icon="support">Чат поддержки</ButtonLink>
             {(pending || approved) && <Button tone="destructive" icon="withdraw" onClick={() => pending ? withdraw() : setDialog('cancel')}>Отозвать</Button>}</div>}
+        {editingDates && <small className="journey-date-note">Пока Ирина не ответила, поездка остаётся прежней.</small>}
         {trip.status === 'returned' && <Button onClick={openReview}>Исправить заявку</Button>}
       </aside>
     </div>
@@ -214,7 +227,7 @@ export function MyTrips({ states, onOpen, onNew }: { states: TripState[]; onOpen
   return <main className="container"><div className="workflow-card-foot"><div className="screen-title"><h1>Мои поездки</h1><p>Текущие заявки, черновики и отчёты</p></div>
     <Button onClick={onNew}>Новая поездка</Button></div>
     <div className="columns status-columns"><div className="stack">
-      <div className="chips">{['Все', ...displayedGroups].map((name) => <Chip key={name} selected={filter === name} onClick={() => setFilter(name)}>{name}{name !== 'Все' && ' ' + (states.filter(({ trip }) => groupOf(trip) === name).length + (name === 'Прошедшие' ? pastTrips.length : 0))}</Chip>)}</div>
+      <div className="chips my-trip-filters">{['Все', ...displayedGroups].map((name) => <Chip key={name} selected={filter === name} onClick={() => setFilter(name)}>{name}{name !== 'Все' && ' ' + (states.filter(({ trip }) => groupOf(trip) === name).length + (name === 'Прошедшие' ? pastTrips.length : 0))}</Chip>)}</div>
       {displayedGroups.filter((name) => filter === 'Все' || !displayedGroups.includes(filter) || name === filter).map((group) => <section key={group} className="stack my-trip-list"><h2>{group}</h2>
         {states.filter(({ trip }) => groupOf(trip) === group).map(({ trip }) => <article className="card stack" key={trip.id}>
           <div className="workflow-card-foot"><div className="card-heading"><IconTile name="plane" /><div><h2 className="my-trip-name">{cityOf(trip).name}<Badge tone="info">{tripLabels[trip.status]}</Badge></h2>

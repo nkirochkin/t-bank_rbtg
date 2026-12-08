@@ -11,7 +11,7 @@ function monthStart(day: string, offset = 0) {
   return dateKey(date);
 }
 
-export function DatePicker({ value, onChange }: { value: DateRange; onChange: (range: DateRange) => void }) {
+export function DatePicker({ value, onChange, label = 'Даты' }: { value: DateRange; onChange: (range: DateRange) => void; label?: string }) {
   const [open, setOpen] = useState(false);
   const [placement, setPlacement] = useState({ above: false, height: 400 });
   const [draft, setDraft] = useState(value);
@@ -84,7 +84,7 @@ export function DatePicker({ value, onChange }: { value: DateRange; onChange: (r
     if (event.key === 'Escape' && open) { event.stopPropagation(); close(); }
   }}>
     <button ref={field} type="button" className="field field-date" aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={show}>
-      <span>Даты</span>{formatRange(value)}, {daysLabel(nightCount(value) + 1)}<Icon name="calendar" />
+      <span>{label}</span>{formatRange(value)}, {daysLabel(nightCount(value) + 1)}<Icon name="calendar" />
     </button>
     <AnimatePresence>
       {open && <motion.div ref={picker} role="dialog" aria-label="Даты поездки" id={id} className="calendar-popover"
