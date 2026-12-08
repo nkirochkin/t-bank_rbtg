@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MotionConfig, useReducedMotion } from 'motion/react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Header } from './components/ui';
@@ -11,6 +11,9 @@ import { RulesScreen } from './screens/rules';
 import { emptySearch, LoadingScreen, SearchHero, searchForm, type SearchFields } from './screens/search';
 import { Thread } from './screens/thread';
 import { cityOf, HotelsScreen, ReviewScreen, Selection, tripRange } from './screens/trips-ui';
+
+import { DemoBar } from './demo/DemoBar';
+import { readScenario, replay, runStep, scenarios, stepUrl } from './demo/scenarios';
 
 type PriceStage = 'checking' | 'updated' | 'replacement' | 'resolved';
 type Demo = { fields: SearchFields; trips: TripState[]; id: string | null; fixture: string; priceStage?: PriceStage };
@@ -29,7 +32,22 @@ function isDemo(value: unknown): value is Demo {
   return Boolean(demo?.fields && Array.isArray(demo.trips) && typeof demo.fixture === 'string');
 }
 
+type Guide = NonNullable<ReturnType<typeof readScenario>>;
+const demoProgressKey = 't-chemodany-guide-completed';
+
+function guideState({ scenario, index, step }: Guide): Demo {
+  const state = replay(scenario, index);
+  return { fields: demoEntry, trips: state ? [state] : [], id: state?.trip.id ?? null, fixture: scenario.id, priceStage: step.priceStage };
+}
+
+function readCompleted(): string[] {
+  return loadVersioned(storage, demoProgressKey, 1, (value): value is string[] =>
+    Array.isArray(value) && value.every((item) => typeof item === 'string')) ?? [];
+}
+
 function initialState(): Demo {
+  const guide = readScenario(location.search);
+  if (guide) return guideState(guide);
   const scenario = new URLSearchParams(location.search).get('scenario');
   const fixture = scenario && Object.hasOwn(scenarioSeeds, scenario) ? scenario : '';
   const saved = loadVersioned(storage, key, version, isDemo);
@@ -40,14 +58,27 @@ function initialState(): Demo {
 }
 
 export function App() {
-  const [demo, setDemo] = useState(initialState);
-  const ref = useRef(demo);
+  const [storedDemo, setDemo] = useState(initialState);
+  const ref = useRef(storedDemo);
   const timers = useRef<number[]>([]);
   const reduce = useReducedMotion();
   const router = useLocation();
   const navigate = useNavigate();
+  const guide = readScenario(router.search);
+  const guideKey = guide ? guide.scenario.id + ':' + guide.index : '';
+  const activeGuide = useRef(guideKey);
+  const guided = useRef(guide);
+  guided.current = guide;
+  const lastGuide = useRef(guideKey);
+  const guideOverride = useRef<{ key: string; state: Demo } | undefined>(undefined);
+  const transitionByAction = useRef(false);
+  const [completed, setCompleted] = useState(readCompleted);
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string>();
+  const pendingOverride = guideOverride.current;
+  const demo = guide && lastGuide.current !== guideKey
+    ? pendingOverride?.key === guideKey ? pendingOverride.state : guideState(guide)
+    : storedDemo;
   const selected = demo.trips.find((state) => state.trip.id === demo.id);
   const trip = selected?.trip;
   const path = router.pathname;
@@ -59,8 +90,80 @@ export function App() {
     const next = update(ref.current);
     ref.current = next;
     setDemo(next);
-    storeVersioned(storage, key, version, next);
+    if (!activeGuide.current) storeVersioned(storage, key, version, next);
   }, []);
+
+  useLayoutEffect(() => {
+    const target = guided.current;
+    if (!target) {
+      if (lastGuide.current) {
+        activeGuide.current = '';
+        lastGuide.current = '';
+        const old = loadVersioned(storage, key, version, isDemo);
+        commit((current) => ({ ...current, trips: [
+          ...current.trips, ...(old?.trips ?? []).filter((item) => current.trips.every(({ trip }) => trip.id !== item.trip.id)),
+        ] }));
+      }
+      return;
+    }
+    if (lastGuide.current === guideKey) return;
+    activeGuide.current = guideKey;
+    lastGuide.current = guideKey;
+    const override = guideOverride.current;
+    guideOverride.current = undefined;
+    commit(() => override?.key === guideKey ? override.state : guideState(target));
+    setLeaving(false);
+    setError(undefined);
+    window.scrollTo(0, 0);
+  }, [guideKey, router.pathname, router.search, navigate, commit]);
+
+  useEffect(() => {
+    const target = guided.current;
+    if (!target) return;
+    const canonical = stepUrl(target.scenario, target.index);
+    if (router.pathname + router.search !== canonical) navigate(canonical, { replace: true });
+  }, [router.pathname, router.search, navigate]);
+
+  useEffect(() => {
+    const target = guided.current;
+    if (!target || target.index !== target.scenario.steps.length - 1) return;
+    setCompleted((done) => {
+      if (done.includes(target.scenario.id)) return done;
+      const updated = [...done, target.scenario.id];
+      storeVersioned(storage, demoProgressKey, 1, updated);
+      return updated;
+    });
+  }, [guideKey]);
+
+  const jump = useCallback((scenario: Guide['scenario'], index: number, current?: Demo) => {
+    if (index < 0 || index >= scenario.steps.length) return;
+    guideOverride.current = current ? {
+      key: scenario.id + ':' + index,
+      state: { ...current, priceStage: scenario.steps[index].priceStage },
+    } : undefined;
+    navigate(stepUrl(scenario, index));
+  }, [navigate]);
+
+  const advance = useCallback(() => {
+    const target = guided.current;
+    if (!target) { jump(scenarios[0], 0); return; }
+    const current = ref.current;
+    const trip = current.trips.find((item) => item.trip.id === current.id);
+    try {
+      const updated = runStep(target.step, trip);
+      const next = updated ? { ...current, id: updated.trip.id, trips: [updated] } : current;
+      jump(target.scenario, target.index + 1, next);
+    } catch {
+      jump(target.scenario, target.index + 1);
+    }
+  }, [jump]);
+
+  useEffect(() => {
+    const target = guided.current;
+    if (!target?.step.ms) return;
+    const timer = window.setTimeout(advance, target.step.ms);
+    return () => window.clearTimeout(timer);
+  }, [guideKey, advance]);
 
   const dispatch = useCallback((action: Action, actor: Actor = 'anton'): Result => {
     const before = ref.current;
@@ -70,10 +173,32 @@ export function App() {
     if (result.state !== state) commit((value) => ({
       ...value, trips: value.trips.map((item) => item.trip.id === before.id ? result.state : item),
     }));
+    const target = guided.current;
+    const command = target?.step.commands?.length === 1 ? target.step.commands[0] : undefined;
+    if (target && command?.[0].type === action.type && (command[1] ?? 'anton') === actor && (result.ok || result.code === 'OPTION_GONE')) {
+      transitionByAction.current = true;
+      jump(target.scenario, target.index + 1, ref.current);
+      queueMicrotask(() => { transitionByAction.current = false; });
+    }
     return result;
-  }, [commit]);
+  }, [commit, jump]);
 
-  function go(to: string, replace = false) { navigate(to, { replace }); }
+  function go(to: string, replace = false) {
+    if (transitionByAction.current) return;
+    const target = guided.current;
+    if (target) {
+      const next = target.scenario.steps[target.index + 1];
+      if (target.step.path === '/status' && next?.path === to && target.step.ms) {
+        jump(target.scenario, target.index + 1, ref.current);
+        return;
+      }
+      if (!target.step.commands?.length && next?.path === to) {
+        jump(target.scenario, target.index + 1, ref.current);
+        return;
+      }
+    }
+    navigate(to, { replace });
+  }
   const doneLoading = useCallback(() => navigate('/trip', { replace: true }), [navigate]);
   const delay = (run: () => void, ms: number) => timers.current.push(window.setTimeout(run, ms));
 
@@ -103,13 +228,13 @@ export function App() {
   }, [chat, manager, selected, dispatch]);
 
   useEffect(() => {
-    if (trip?.status !== 'pending_approval' || demo.fixture === 'returned') return;
+    if (guideKey || trip?.status !== 'pending_approval' || demo.fixture === 'returned') return;
     const timer = window.setTimeout(() => dispatch({ type: 'approve' }, 'irina'), autoApprovalDelayMs);
     return () => window.clearTimeout(timer);
-  }, [trip?.id, trip?.status, demo.fixture, dispatch]);
+  }, [guideKey, trip?.id, trip?.status, demo.fixture, dispatch]);
 
   useEffect(() => {
-    if (!trip || !['/status', '/in-trip'].includes(path) || trip.pending) return;
+    if (guideKey || !trip || !['/status', '/in-trip'].includes(path) || trip.pending) return;
     if (trip.alternatives) {
       if (trip.status === 'purchasing' && demo.fixture === 'booking-changed') navigate('/booking-options');
       return;
@@ -134,9 +259,14 @@ export function App() {
       const timer = window.setTimeout(() => dispatch({ type: 'flightCancelled', alternatives: scenarioSeeds['flight-cancelled'].alternatives }, 'bot'), 1600);
       return () => window.clearTimeout(timer);
     }
-  }, [trip, path, demo.fixture, selected, dispatch, navigate]);
+  }, [guideKey, trip, path, demo.fixture, selected, dispatch, navigate]);
 
   function start() {
+    if (guide?.step.build) {
+      setLeaving(true);
+      delay(advance, reduce ? 200 : 640);
+      return;
+    }
     const current = ref.current;
     const form = searchForm(current.fields);
     const result = buildTrip(form, { id: crypto.randomUUID(), grade: users.anton.grade, at: demoNow, catalog: catalogForDates(form) });
@@ -175,6 +305,7 @@ export function App() {
 
   function openReview() {
     if (!trip) return;
+    if (guide?.scenario.id === 'check-prices' && !guide.step.commands?.length) { advance(); return; }
     if (demo.fixture === 'check-prices' && !demo.priceStage && trip.form.cityId === 'kazan') {
       commit((before) => ({ ...before, priceStage: 'checking' }));
       delay(() => {
@@ -187,6 +318,7 @@ export function App() {
   }
 
   function refreshOptions() {
+    if (guide) { advance(); return; }
     const alt = prices.alternatives.map((option) => ({ ...option, form: trip!.form }));
     dispatch({ type: 'submit', alternatives: alt });
     commit((before) => ({ ...before, priceStage: 'replacement' }));
@@ -232,6 +364,16 @@ export function App() {
   function withdraw() { if (dispatch({ type: 'withdraw' }).ok) go('/trip'); }
   function startTrip() { if (dispatch({ type: 'startTrip' }, 'bot').ok) go('/in-trip'); }
 
+  function resetGuide() {
+    activeGuide.current = '';
+    lastGuide.current = '';
+    guideOverride.current = undefined;
+    setCompleted([]);
+    storeVersioned(storage, demoProgressKey, 1, []);
+    commit(() => ({ fields: emptySearch, trips: [], id: null, fixture: '' }));
+    navigate('/', { replace: true });
+  }
+
   const guarded = <Navigate to="/" replace />;
   const tripGuard = trip ? null : guarded;
   const inactive = trip?.status === 'returned' || trip?.status === 'draft';
@@ -251,9 +393,9 @@ export function App() {
     {error && path === '/change-dates' && <p className="container field-error" role="alert">{error}</p>}
     <Routes>
       <Route path="/" element={<SearchHero fields={demo.fields} onChange={(fields: SearchFields) => commit((value) => ({ ...value, fields }))} error={error} leaving={leaving} onSubmit={start} />} />
-      <Route path="/loading" element={trip ? <LoadingScreen trip={trip} onDone={doneLoading} /> : guarded} />
-      <Route path="/trip" element={trip ? inactive ? <Selection trip={trip} dispatch={dispatch} openReview={openReview} checkPrice={refreshOptions} phase={demo.priceStage} /> : <Navigate to="/status" replace /> : guarded} />
-      <Route path="/hotels" element={trip ? <HotelsScreen trip={trip} choose={choose} mapOpen={params.has('map')} mapOnly={params.has('map') && !inactive} mode={params.has('change') ? 'change' : params.has('add') ? 'add' : 'select'}
+      <Route path="/loading" element={trip ? <LoadingScreen trip={trip} onDone={doneLoading} guided={Boolean(guide)} /> : guarded} />
+      <Route path="/trip" element={trip ? inactive ? <Selection key={guideKey || trip.id} trip={trip} guided={guide?.step} onGuideAdvance={advance} dispatch={dispatch} openReview={openReview} checkPrice={refreshOptions} phase={demo.priceStage} /> : <Navigate to="/status" replace /> : guarded} />
+      <Route path="/hotels" element={trip ? <HotelsScreen trip={trip} choose={choose} over={params.has('over')} mapOpen={params.has('map')} mapOnly={params.has('map') && !inactive} mode={params.has('change') ? 'change' : params.has('add') ? 'add' : 'select'}
         remove={() => { if (dispatch({ type: 'requestChange', changeType: 'hotel_remove', after: { ...trip, hotel: null } }).ok) go('/status'); }} /> : guarded} />
       <Route path="/review" element={trip ? inactive ? review : <Navigate to="/status" replace /> : guarded} />
       <Route path="/returned" element={trip?.status === 'returned' ? review : tripGuard || <Navigate to="/status" replace />} />
@@ -270,5 +412,7 @@ export function App() {
       <Route path="/rules" element={<RulesScreen />} />
       <Route path="*" element={guarded} />
     </Routes>
+    <DemoBar scenario={guide?.scenario ?? scenarios[0]} step={guide?.step ?? { path: '/', label: 'Начать сценарий' }} index={guide?.index ?? 0}
+      irina={manager} completed={completed} onGo={jump} onAction={advance} onReset={resetGuide} />
   </MotionConfig>;
 }

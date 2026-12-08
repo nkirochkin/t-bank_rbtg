@@ -6,6 +6,7 @@ import { hotels as mapHotels, rub } from '../data/trip';
 import { catalogForDates, demoCatalog, noHotelLabels } from '../domain/demo-data';
 import { localDateTime } from '../domain/policy';
 import { canResubmit, type Action, type Result } from '../domain/trip';
+import type { Step } from '../demo/scenarios';
 import type { Flight, Hotel, NoHotelReason, Trip, TripState } from '../domain/types';
 
 const HotelMap = lazy(() => import('../components/HotelMap').then(({ HotelMap }) => ({ default: HotelMap })));
@@ -177,15 +178,16 @@ function Alternatives({ trip, dispatch }: { trip: Trip; dispatch: Dispatch }) {
   </section>;
 }
 
-export function Selection({ trip, dispatch, openReview, checkPrice, phase }: {
-  trip: Trip; dispatch: Dispatch; openReview: () => void; checkPrice: () => void; phase?: string;
+export function Selection({ trip, dispatch, openReview, checkPrice, phase, guided, onGuideAdvance }: {
+  trip: Trip; dispatch: Dispatch; openReview: () => void; checkPrice: () => void; phase?: string; guided?: Step; onGuideAdvance: () => void;
 }) {
-  const [modal, setModal] = useState<'other' | 'flight'>();
-  const [submitted, setSubmitted] = useState(false);
+  const [modal, setModal] = useState<'other' | 'flight' | undefined>(guided?.edit);
+  const [submitted, setSubmitted] = useState(guided?.error === 'no-hotel');
   const reasonGroup = useRef<HTMLDivElement>(null);
   const missingReason = submitted && trip.hotel === null && !trip.noHotelReason;
   const selectReason = (reason: NoHotelReason) => {
-    if (reason === 'other') setModal('other'); else dispatch({ type: 'setNoHotelReason', reason });
+    if (reason === 'other' && guided?.error) onGuideAdvance();
+    else if (reason === 'other') setModal('other'); else dispatch({ type: 'setNoHotelReason', reason });
   };
   return <main className="container">
     <TripHeading title={'Поездка в ' + inCity[trip.form.cityId as keyof typeof inCity] + ' собрана'} trip={trip} step={2} crumb="Новая поездка"
@@ -217,6 +219,7 @@ export function Selection({ trip, dispatch, openReview, checkPrice, phase }: {
       <CostAside trip={trip} showPrices onEdit={trip.noHotelOther ? () => setModal('other') : undefined}
         primary={<Button className="block" disabled={phase === 'checking' || Boolean(trip.alternatives)} onClick={() => {
           if (trip.hotel === null && !trip.noHotelReason) {
+            if (guided?.hint === 'Попробуйте отправить заявку без причины') { onGuideAdvance(); return; }
             setSubmitted(true); reasonGroup.current?.scrollIntoView({ block: 'center', behavior: 'instant' }); return;
           }
           if (trip.hotel === undefined && trip.limits.nights) {
@@ -236,17 +239,17 @@ export function Selection({ trip, dispatch, openReview, checkPrice, phase }: {
   </main>;
 }
 
-export function HotelsScreen({ trip, choose, mapOpen, mode = 'select', remove, reserve, mapOnly }: {
+export function HotelsScreen({ trip, choose, mapOpen, mode = 'select', remove, reserve, mapOnly, over = false }: {
   trip: Trip; choose: (hotel: Hotel, reason?: string) => void; mapOpen: boolean;
   mode?: 'select' | 'add' | 'change' | 'availability'; remove?: () => void;
-  reserve?: (index: number) => void; mapOnly?: boolean;
+  reserve?: (index: number) => void; mapOnly?: boolean; over?: boolean;
 }) {
   const filters = ['Ближе к встрече', 'Дешевле', 'С завтраком', 'Только в лимите'];
   const [filter, setFilter] = useState(filters[0]);
   const [focused, setFocused] = useState(mode === 'availability' ? trip.alternatives?.[0]?.hotel?.id ?? null : trip.hotel?.id ?? null);
-  const [expanded, setExpanded] = useState(false);
-  const [warning, setWarning] = useState<Hotel>();
-  const [cause, setCause] = useState('');
+  const [expanded, setExpanded] = useState(over);
+  const [warning, setWarning] = useState<Hotel | undefined>(over ? trip.hotel ?? undefined : undefined);
+  const [cause, setCause] = useState(over ? 'Встречи каждое утро, такси не нужно' : '');
   const [choseCause, setChoseCause] = useState('');
   const cards = useRef<Record<string, HTMLElement | null>>({});
   const options = demoCatalog.hotels.filter((hotel) => hotel.cityId === trip.form.cityId && hotel.available
