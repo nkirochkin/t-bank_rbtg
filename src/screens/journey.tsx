@@ -42,10 +42,11 @@ function JourneyTimeline({ state }: { state: TripState }) {
   </ol></section>;
 }
 
-export function Journey({ state, dispatch, openManager, openChange, openReview, startTrip, withdraw, auto, editingDates, requestDates }: {
+export function Journey({ state, dispatch, openManager, openChange, openReview, startTrip, withdraw, auto, editingDates, requestDates, previewDates }: {
   state: TripState; dispatch: Dispatch; openManager: () => void; openChange: () => void; openReview: () => void;
   startTrip: () => void; withdraw: () => void; auto: boolean; editingDates: boolean;
   requestDates: (start: string, end: string, reason: string) => void;
+  previewDates: (start: string, end: string) => Trip['totals'] | undefined;
 }) {
   const { trip } = state;
   const pending = trip.status === 'pending_approval';
@@ -58,6 +59,11 @@ export function Journey({ state, dispatch, openManager, openChange, openReview, 
   const moved = changed && changed.before && changed.before.form.meetingAt !== changed.after.form.meetingAt;
   const priceChangedAtPurchase = trip.previousBooking !== undefined && trip.totals.booking > trip.previousBooking &&
     state.history.some((event) => event.type === 'completePurchase' && event.before?.totals.booking !== event.after.totals.booking);
+  const cancellation = state.history.find((event) => event.type === 'flightCancelled');
+  const replacedFlight = cancellation?.before?.flightOut && !trip.alternatives && trip.flightOut &&
+    cancellation.before.flightOut.id !== trip.flightOut.id ? cancellation.before.flightOut : undefined;
+  const flightTime = (flight: NonNullable<Trip['flightOut']>) =>
+    localClock(flight.departAt) + ' → ' + localClock(flight.arriveAt, cityOf(trip).timeZone);
   const flightCancelled = trip.alternatives && state.history.at(-1)?.type === 'flightCancelled';
   const noHotel = trip.hotel === null;
   const title = travelling ? 'Вы в поездке' : trip.status === 'cancelled' ? 'Поездка отменена'
@@ -70,6 +76,9 @@ export function Journey({ state, dispatch, openManager, openChange, openReview, 
   const [dialog, setDialog] = useState<'tickets' | 'receipts' | 'support' | 'cancel'>();
   const [dates, setDates] = useState(() => tripRange(trip));
   const [reason, setReason] = useState('');
+  const currentDates = tripRange(trip);
+  const proposed = editingDates && (dates.start !== currentDates.start || dates.end !== currentDates.end)
+    ? previewDates(dates.start, dates.end) : undefined;
   return <main className="container">
     <Breadcrumbs>{cityOf(trip).name}, {tripDates(trip)}</Breadcrumbs>
     <div className="columns status-columns">
@@ -91,7 +100,15 @@ export function Journey({ state, dispatch, openManager, openChange, openReview, 
         </Disclosure>
       </div>
       <aside className="stack">
-        <Banner image={travelling ? 'travel' : moved ? 'changed' : pending || price || change ? 'pending' : 'limit'} title={title} caption={caption} light={pending || Boolean(price || change || moved)} />
+        {replacedFlight && trip.flightOut ? <>
+          <Banner image="flight-replaced" title="Рейс заменили" caption={'Вылет ' + tripDates(trip).split('–')[0] + ' в ' + localClock(trip.flightOut.departAt) + ', цена та же'} light />
+          <section className="card stack">
+            <h2>Рейс {localClock(replacedFlight.departAt)} отменили</h2>
+            <div className="summary-line"><span>Было</span><strong>{flightTime(replacedFlight)}</strong></div>
+            <div className="summary-line"><span>Стало</span><strong>{flightTime(trip.flightOut)}</strong></div>
+            <small>Подобрали ближайший рейс к встрече на согласованных условиях.</small>
+          </section>
+        </> : <Banner image={travelling ? 'travel' : moved ? 'changed' : pending || price || change ? 'pending' : 'limit'} title={title} caption={caption} light={pending || Boolean(price || change || moved)} />}
         <section className="card stack workflow-journey-totals">
           <h2>{cityOf(trip).name}, {tripDates(trip)}</h2>
           <div className="detail-row"><IconTile name="plane" /><div><strong>Перелёты</strong><small>2 рейса, эконом</small></div>
@@ -107,7 +124,7 @@ export function Journey({ state, dispatch, openManager, openChange, openReview, 
           </div>
           {trip.pending?.kind === 'approve_add_hotel' && <Notification tone="info" title="Отель на согласовании">{trip.pending.hotel.name}</Notification>}
           <div className="detail-row"><IconTile name="wallet" /><div><strong>Суточные</strong><small>{daysLabel(trip.limits.nights + 1)}</small></div></div>
-          <MoneyTotal trip={trip} />
+          <MoneyTotal trip={proposed ? { ...trip, totals: proposed } : trip} />
           <small>{priceChangedAtPurchase ? "Билеты подорожали на " + rub(trip.totals.booking - (trip.previousBooking ?? trip.totals.booking)) + ", в пределах 10%. Доплатили сами." : travelling ? 'Суточные уже на карте. После поездки отчёт соберём из броней сами.' : 'Если цена вырастет до 10%, доплатим сами. Если больше, спросим Ирину.'}</small>
           {approved && noHotel && !trip.pending && <ButtonLink to="/hotels?add=1">Добавить отель</ButtonLink>}
           {trip.status === 'tickets_ready' && <Button onClick={startTrip}>Перейти к поездке</Button>}

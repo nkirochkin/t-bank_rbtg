@@ -52,7 +52,10 @@ async function editAndApproveDates() {
   await button('5 декабря 2026 г.').click();
   await button('Подтвердить даты').click();
   await page.getByLabel('Причина для руководителя').fill('Встречу перенесли на четверг');
+  assert.match(await page.locator('.workflow-journey-totals').innerText(), /27\s000\s₽/u);
   await button('Отправить заявку').click();
+  await page.waitForURL(/\/status$/);
+  await page.locator('.workflow-date-edit').waitFor({ state: 'hidden' });
   await heading('На согласовании').waitFor();
   assert.match(await page.locator('.workflow-journey-totals').innerText(), /25\s200\s₽/u);
   await button('Ответить за Ирину').click();
@@ -81,7 +84,8 @@ try {
   await start('returned');
   await submit();
   await button('Ответить за Ирину').click();
-  await button('Вернуть с комментарием').click();
+  await page.locator('.workflow-request').getByRole('button', { name: 'Вернуть с комментарием' }).click();
+  assert.equal(await page.locator('.workflow-composer strong').count(), 0);
   await page.getByRole('textbox', { name: 'Комментарий к возврату' }).fill('Возьми Azimut Бауман, остальное ок');
   await button('Вернуть заявку').click();
   await go('/status');
@@ -214,6 +218,23 @@ try {
       }
     }
   }
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await go('/trip?scenario=in-limit&step=3');
+  await button('Ещё фото').click();
+  const gallery = page.getByRole('dialog', { name: 'Azimut Бауман' });
+  await gallery.getByText('2 / 5', { exact: true }).waitFor();
+  await page.keyboard.press('ArrowRight');
+  await gallery.getByText('3 / 5', { exact: true }).waitFor();
+  await gallery.getByRole('button', { name: 'Фото 1', exact: true }).click();
+  await gallery.getByText('1 / 5', { exact: true }).waitFor();
+  await page.keyboard.press('Escape');
+  await gallery.waitFor({ state: 'hidden' });
+  await page.getByRole('link', { name: 'На карте', exact: true }).click();
+  await heading('Выберите отель').waitFor();
+  await page.getByRole('button', { name: 'Фото отеля «Suvar Studio»' }).click();
+  await page.getByRole('dialog', { name: 'Suvar Studio' }).getByText('1 / 1', { exact: true }).waitFor();
+  await page.keyboard.press('Escape');
 
   assert.deepEqual(errors, []);
   console.log('Employee and manager flows verified. Opened ' + verifiedLinks + ' scenario link and viewport combinations.');

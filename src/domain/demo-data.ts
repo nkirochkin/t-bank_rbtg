@@ -31,7 +31,7 @@ function flight(id: string, dir: Flight['dir'], airport: string, departAt: strin
 
 const kazanFlights = [
   flight('SU1190', 'out', kazan, '2026-12-02T07:40:00+03:00', '2026-12-02T09:15:00+03:00', 6400, 'Аэрофлот'),
-  flight('kazan-out-alternative', 'out', kazan, '2026-12-02T07:50:00+03:00', '2026-12-02T09:25:00+03:00', 6500),
+  flight('kazan-out-alternative', 'out', kazan, '2026-12-02T08:05:00+03:00', '2026-12-02T09:40:00+03:00', 6500),
   flight('kazan-back', 'back', kazan, '2026-12-04T19:20:00+03:00', '2026-12-04T20:55:00+03:00', 7100, 'Аэрофлот'),
   flight('kazan-back-alternative', 'back', kazan, '2026-12-04T19:40:00+03:00', '2026-12-04T21:15:00+03:00', 7300),
 ];
@@ -126,7 +126,7 @@ export const scenarioSeeds = {
   returned: { requires: 'hotel' },
   'change-dates': { after: movedTrip },
   'replace-hotel': { hotelId: 'tatarstan' },
-  'flight-cancelled': { alternatives: [{ ...original, flightOut: alternativeOut }] },
+  'flight-cancelled': { alternatives: [{ ...original, flightOut: { ...alternativeOut, price: out.price } }] },
   'price-increased': { quoteAtPurchase: quoteUnderTenPercent },
   'no-hotel': { removeHotel: true },
   'add-hotel': { removeHotel: true, hotelId: 'azimut' },
