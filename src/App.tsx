@@ -427,7 +427,7 @@ export function App() {
   const manualIndex = guide ? undefined : manualMainStep(path, trip, Boolean(demo.fields.cityId));
   const autoWaiting = manualIndex === 4 && demo.fixture !== 'returned';
   const manualBack = !guide && manualIndex === 3 ? () => go('/trip') : undefined;
-  const readyToReview = trip && (trip.hotel || trip.noHotelReason || !trip.limits.nights);
+  const readyToReview = trip && !trip.alternatives && (trip.hotel || trip.noHotelReason || !trip.limits.nights);
   const manualAction = manualIndex === 0 && demo.fields.date && demo.fields.time && !leaving ? start
     : manualIndex === 1 ? doneLoading
     : manualIndex === 2 && readyToReview ? openReview
@@ -479,7 +479,7 @@ export function App() {
     </AnimatePresence>
     <DemoBar initiallyExpanded={!!guide} scenario={guide?.scenario ?? mainScenario} step={step} free={!guide && manualIndex === undefined}
       switchRole={roleAvailable ? switchRole : undefined} index={guide?.index ?? manualIndex ?? 0}
-      irina={manager} completed={completed} onGo={jump} onAction={guide ? () => { if (guide.step.build && guide.scenario.id === 'check-prices') start(); else advance(); } : manualAction}
+      irina={manager} completed={completed} onGo={jump} onAction={guide?.step.priceStage === 'replacement' ? undefined : guide ? () => { if (guide.step.build && guide.scenario.id === 'check-prices') start(); else advance(); } : manualAction}
       onPrevious={guide && guide.index > 0 ? () => jump(guide.scenario, guide.index - 1) : manualBack} onReset={resetGuide} />
   </MotionConfig>;
 }
