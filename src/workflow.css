@@ -64,8 +64,16 @@
 .workflow-ticket-stub::before { top: -7px; }
 .workflow-ticket-stub::after { bottom: -7px; }
 .workflow-card-foot, .workflow-hotel-title, .workflow-hotel-foot, .workflow-comment > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.workflow-summary { display: grid; gap: 16px; }
+.workflow-summary { display: grid; gap: 16px; padding: 24px; font: 400 15px/20px var(--font-body); }
+.workflow-summary-total { align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--divider); }
+.workflow-summary-total > strong { font: 700 28px/36px var(--font-heading); white-space: nowrap; }
+.workflow-summary .workflow-comment { border-top: 0; padding-top: 0; }
 .workflow-summary .limit > div { flex-wrap: wrap; }
+.workflow-summary .limit.over strong { color: #a65200; }
+.workflow-summary .limit progress { border-radius: 3px; }
+.workflow-summary .limit progress::-webkit-progress-bar { border-radius: 3px; }
+.workflow-summary .limit progress::-webkit-progress-value { border-radius: 3px; }
+.workflow-summary .limit progress::-moz-progress-bar { border-radius: 3px; }
 .workflow-comment { border-top: 1px solid var(--divider); padding-top: 8px; }
 .workflow-comment p { overflow-wrap: anywhere; }
 .workflow-gallery { display: grid; grid-template-columns: minmax(0, 1fr) minmax(96px, 24%); grid-template-rows: repeat(2, 94px); gap: 8px; }
@@ -84,7 +92,7 @@
 .hotel-rating .badge { margin-inline-start: 0; }
 .workflow-hotel-foot { align-items: end; margin-top: 16px; }
 .workflow-hotel-foot small { display: block; }
-.workflow-invalid-chips .chip { box-shadow: inset 0 0 0 1px var(--error-border); }
+.workflow-invalid-chips .chip[aria-pressed="false"] { box-shadow: inset 0 0 0 1px var(--error-border); }
 .workflow-map-target { scroll-margin-top: 88px; }
 .hotel-photo-empty { display: grid; place-items: center; background: var(--surface-2); }
 
@@ -299,7 +307,7 @@ button.hotel-photo > img { display: block; width: 100%; height: 100%; object-fit
 .live-field .hero-chevron-icon { --hero-field-icon: url('/icons/hero-chevron.svg'); width: 16px; height: 16px; vertical-align: middle; margin-left: 4px; background: linear-gradient(145deg,#6ea8ff,#335ced); }
 .live-popover .calendar-arrow, .live-popover .calendar-arrow:hover { background: transparent; border: 0; color: var(--text); }
 .live-times .chips { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; }
-.live-times .chip { padding-inline: 2px; min-width: 0; font-size: 13px; white-space: nowrap; }
+.live-times .chip { padding-inline: clamp(2px, calc((100% - 44px) / 2), 16px); min-width: 0; white-space: nowrap; }
 .live-times .chip[aria-pressed=true] { color: var(--text); background: var(--accent); }
 .live-popover { animation: hero-popover-in 200ms cubic-bezier(.22,1,.36,1) both; }
 @keyframes hero-popover-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
@@ -369,7 +377,6 @@ dialog[open][data-closing]::backdrop { animation: workflow-overlay-close 200ms e
 .live-popover [role="option"] { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
 .live-popover [role="option"] small { display: block; }
 .live-popover [role="option"] > .icon { width: 16px; height: 16px; }
-.live-times .chip[aria-pressed=false] { background: #f4f6fa; }
 .live-times .chip[aria-pressed=true]:hover { background: #ffdd2d; }
 .review-screen .screen-title h1 { font-size: 32px; }
 .review-itinerary .card-heading h2 { font: 500 17px/22px var(--font-body); }

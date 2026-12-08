@@ -115,7 +115,7 @@ small { color: var(--secondary); font-size: 13px; line-height: 18px; }
 .goals { margin: 4px 0 0; padding: 0 8px; min-width: 0; border: 0; }
 .goals legend { padding: 0; margin-bottom: 8px; color: #0e1a2b; font-size: 14px; font-weight: 550; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-.chip { min-height: 32px; padding: 6px 12px; border: 0; border-radius: 999px; background: var(--white); font-size: 14px; line-height: 20px; }
+.chip { min-height: 40px; padding: 10px 16px; border: 0; border-radius: 12px; background: #f2f3f5; color: #333; font: 400 15px/20px var(--font-body); }
 .chip[aria-pressed='true'] { background: #333; color: #fff; }
 
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 24px; border: 0; border-radius: var(--radius-control); font-weight: 550; line-height: 20px; text-align: center; }
@@ -243,7 +243,6 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 .compact { gap: 6px; }
 
 .hotel-reasons { margin-top: 16px; }
-.hotel-reasons .chip[aria-pressed='false'] { background: var(--inset); }
 .review-note { border-block: 1px solid var(--line); padding-block: 8px; }
 .review-note > div { display: flex; justify-content: space-between; align-items: center; }
 .review-note p { background: var(--inset); border-radius: 12px; padding: 12px; }
@@ -484,7 +483,7 @@ textarea { min-height: 72px; width: 100%; resize: vertical; border-radius: 12px;
 .calendar-in-range { background: #fff3bd; }
 .calendar-outside { color: #788493; }
 .calendar-caption { margin: 12px 0; color: var(--secondary); font-size: 13px; }
-.chip { border-radius: 16px; transition: background-color 160ms ease, color 160ms ease; }
+.chip { transition: background-color 160ms ease, color 160ms ease; }
 .chip[aria-pressed='false']:hover:not(:disabled) { background-color: #eaeef4; }
 .chip[aria-pressed='true']:hover:not(:disabled) { background-color: #484848; }
 .chip:disabled { color: #88919e; cursor: default; }
