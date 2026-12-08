@@ -296,7 +296,8 @@ export function HotelsScreen({ trip, choose, mapOpen, mode = 'select', remove, r
       ref={(node) => { cards.current[hotel.id] = node; }}>
       {cover ? <button className="hotel-photo" type="button" aria-label={'Фото отеля «' + hotel.name + '»'} onClick={() => setGalleryHotel(hotel)}><img src={cover.preview} alt="" /></button> : <div className="hotel-photo hotel-photo-empty"><IconTile name="hotel" /></div>}
       <div className="hotel-copy"><h2>{hotel.name} {hotel.stars && <span className="stars">{'★'.repeat(hotel.stars)}</span>}</h2>
-        {hotel.rating && <div><Badge tone="success">★ {String(hotel.rating).replace('.', ',')}</Badge> <small>{hotelInfo[hotel.id]?.reviews}</small></div>}
+        {hotel.rating && <div className="hotel-rating"><Badge tone="success">★ {String(hotel.rating).replace('.', ',')}</Badge>
+          {hotel.supplierReviewsUrl ? <a href={hotel.supplierReviewsUrl} target="_blank" rel="noopener noreferrer">{hotelInfo[hotel.id]?.reviews}</a> : <small>{hotelInfo[hotel.id]?.reviews}</small>}</div>}
         <div className="hotel-meta"><div className="chips">{hotelInfo[hotel.id]?.tags.map((item) => <span key={item} className="tag">{item}</span>)}</div>
           {hotel.address && <small><Icon name="pin" /> {hotel.address}{hotel.minutesToOffice ? ', ' + hotel.minutesToOffice + ' мин пешком до офиса' : ''}</small>}</div>
       </div>

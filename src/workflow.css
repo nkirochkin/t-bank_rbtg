@@ -403,7 +403,6 @@ dialog[open][data-closing]::backdrop { animation: workflow-overlay-close 200ms e
 .workflow-journey-totals .detail-row > .close { display: grid; place-items: center; padding: 0; width: 40px; height: 40px; }
 .workflow-journey-totals .detail-row > .close .icon, .icon-tile > .icon { width: 20px; height: 20px; }
 .thread-cost-row .icon-tile { width: 40px; height: 40px; }
-.journey-chat-link { color: var(--blue); justify-self: start; }
 
 .hotel-map-dialog { width: min(840px, calc(100% - 32px)); max-height: calc(100dvh - 32px); }
 .hotel-map-dialog .hotel-map, .hotel-map-dialog .map-placeholder { width: 100%; height: clamp(250px, 52dvh, 500px); min-height: 0; aspect-ratio: auto; border-radius: 16px; }
