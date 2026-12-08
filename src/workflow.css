@@ -448,3 +448,90 @@ body:has(.workflow-messenger) .demo-bar { bottom: 88px; }
 @media (max-width: 767px) { .workflow-messenger { height: calc(100svh - 64px); } }
 .live-popover [role=option]:disabled { opacity: .45; cursor: default; }
 .workflow-ticket-stub strong { font: 600 22px/24px var(--font-body); }
+
+.selection-screen .workflow-ready-hotel {
+  .workflow-gallery {
+    grid-template-columns: minmax(0, 1fr) clamp(72px, 17.2%, 115px);
+    grid-template-rows: repeat(2, auto);
+    gap: 10px;
+  }
+  .workflow-gallery > button { border-radius: 14px; }
+  .workflow-gallery > button:not(.workflow-gallery-main) { aspect-ratio: 1; }
+  .workflow-gallery > button > img {
+    position: absolute;
+    inset: 0;
+    object-fit: cover;
+    object-position: center;
+  }
+  .workflow-gallery > button > .workflow-hotel-map-pin {
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+  .workflow-gallery span {
+    inset: auto auto 6px 6px;
+    max-width: calc(100% - 12px);
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: rgb(0 0 0 / 60%);
+    font: 500 13px/18px var(--font-body);
+  }
+  .workflow-hotel-title { margin-top: 16px; }
+  .workflow-hotel-title h2 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    column-gap: 8px;
+  }
+  .workflow-hotel-external { display: inline-flex; align-items: center; }
+  .hotel-rating { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .hotel-rating a { color: #336fee; font-size: 14px; }
+  .hotel-rating a:hover { text-decoration: underline; }
+  .workflow-hotel-address {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0 16px;
+    font-size: 14px;
+    color: #4a5568;
+  }
+  .workflow-hotel-address .icon { width: 16px; height: 16px; }
+  .workflow-hotel-foot {
+    align-items: center;
+    flex-wrap: wrap;
+    border-top: 1px solid #ebeef3;
+    margin-top: 20px;
+    padding-top: 20px;
+  }
+  .workflow-hotel-foot .actions { margin-left: auto; }
+  .workflow-hotel-facts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 20px; }
+  .workflow-hotel-facts small { display: inline-flex; align-items: center; gap: 6px; color: #4a5568; }
+  .workflow-hotel-facts .icon { width: 18px; height: 18px; }
+  .workflow-hotel-facts small, .workflow-hotel-price small, .tag { font-size: 13px; }
+}
+
+.selection-screen .booking-columns > aside > .banner {
+  background-position: right center;
+}
+.selection-screen .booking-columns > aside > .banner h2 {
+  width: max-content;
+  max-width: none;
+  white-space: nowrap;
+  font-size: clamp(17px, 1.4vw, 22px);
+}
+.selection-screen .booking-columns > aside > .banner p {
+  max-width: min(52%, 152px);
+}
+
+@media (max-width: 480px) {
+  .selection-screen .workflow-ready-hotel .workflow-gallery { gap: 8px; }
+  .selection-screen .workflow-ready-hotel .workflow-gallery span {
+    inset: auto auto 4px 4px;
+    max-width: calc(100% - 8px);
+    padding-inline: 4px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
