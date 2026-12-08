@@ -20,6 +20,8 @@ export const tripRange = (trip: Pick<Trip, 'form'>) => ({
 });
 export const tripDates = (trip: Trip) => formatRange(tripRange(trip));
 export const noHotelText = (trip: Trip) => trip.noHotelReason === 'other' ? trip.noHotelOther : trip.noHotelReason ? noHotelLabels[trip.noHotelReason] : undefined;
+export const perDiemCaption = ({ limits, totals }: Pick<Trip, 'limits' | 'totals'>) =>
+  daysLabel(limits.nights + 1) + ', ' + rub(totals.perDiem);
 const inCity = { kazan: 'Казань', tobolsk: 'Тобольск', novosibirsk: 'Новосибирск' };
 
 export function TripHeading({ trip, title, step, crumb, subtitle }: {
@@ -76,10 +78,23 @@ function TripLimits({ trip }: { trip: Trip }) {
   </>;
 }
 
-function CostAside({ trip, primary, returned, onEdit, showPrices }: {
-  trip: Trip; primary: ReactNode; returned?: boolean; onEdit?: () => void; showPrices?: boolean;
+function CostAside({ trip, dispatch, hotelReplaced, primary, returned, showPrices }: {
+  trip: Trip; dispatch: Dispatch; hotelReplaced: boolean; primary: ReactNode; returned?: boolean; showPrices?: boolean;
 }) {
-  const text = trip.comment || trip.overLimitReason || trip.noHotelOther;
+  const [editing, setEditing] = useState(false);
+  const overLimit = trip.zone !== 'in';
+  const noHotel = trip.hotel === null && Boolean(trip.noHotelReason);
+  const customReason = noHotel && trip.noHotelReason === 'other';
+  const text = overLimit ? trip.overLimitReason
+    : noHotel ? noHotelText(trip) : hotelReplaced ? trip.comment : undefined;
+  const canEdit = overLimit || customReason || (hotelReplaced && !noHotel);
+
+  function saveComment(text: string) {
+    const action = overLimit ? { type: 'setOverLimitReason' as const, text }
+      : customReason ? { type: 'setNoHotelReason' as const, reason: 'other' as const, text }
+        : { type: 'setComment' as const, text };
+    if (dispatch(action).ok) setEditing(false);
+  }
   return <aside className="stack">
     {returned ? <Banner image="returned-hotel" title="Осталось решить с отелем" caption="Замените отель, остальное Ирина уже согласовала" light />
       : showPrices && trip.zone === 'in' ? <Banner image="limit" title="Всё в лимите" caption={trip.hotel === null ? 'Без отеля. Причину Ирина увидит в заявке' : 'Причина не нужна, Ирине хватит одной кнопки'} />
@@ -87,19 +102,23 @@ function CostAside({ trip, primary, returned, onEdit, showPrices }: {
     <section className="card workflow-summary">
       <EmployeeTripTotal total={trip.totals.total} />
       <TripLimits trip={trip} />
-      {(onEdit || text) && <div className="workflow-comment"><div><strong>Комментарий</strong>
-        {onEdit && <button type="button" className="workflow-comment-edit" onClick={onEdit}>{text ? 'Изменить' : 'Добавить'}</button>}</div>{text && <p>{text}</p>}</div>}
+      {(canEdit || text) && <div className="workflow-comment"><div><strong>Комментарий</strong>
+        {canEdit && <button type="button" className="workflow-comment-edit" onClick={() => setEditing(true)}>{text ? 'Изменить' : 'Добавить'}</button>}</div>{text && <p>{text}</p>}</div>}
       <div className="summary-line"><span>Суточные</span><strong>{rub(trip.totals.perDiem)}</strong></div>
       <div className="summary-line summary-manager"><span>Согласует</span><strong>Ирина Соколова</strong></div>
       {primary}
       {!showPrices && <small>{returned ? 'Кнопка станет активной, когда отель заменён' : 'Пока руководитель не ответил, заявку можно поменять или отозвать'}</small>}
     </section>
+    {editing && canEdit && <TextDialog title={customReason && !overLimit ? 'Почему отель не нужен?' : 'Комментарий'}
+      label={customReason && !overLimit ? 'Причина' : 'Комментарий для руководителя'} initial={text}
+      min={customReason && !overLimit ? 3 : 1} limit={customReason && !overLimit ? 300 : 500}
+      onClose={() => setEditing(false)} onSave={saveComment} />}
   </aside>;
 }
 
 function Allowances({ trip, inline = false }: { trip: Trip; inline?: boolean }) {
   return <div className={inline ? 'card-heading' : 'card card-heading'}><IconTile name="wallet" /><div><h2>Суточные</h2>
-    <small>{daysLabel(trip.limits.nights + 1)} по {rub(trip.limits.perDiem)}, начислим на карту после согласования</small></div><strong>{rub(trip.totals.perDiem)}</strong></div>;
+    <small>{perDiemCaption(trip)}</small><small>Начислим на карту после согласования</small></div></div>;
 }
 
 function TripTerms({ trip }: { trip: Trip }) {
@@ -198,10 +217,16 @@ function Alternatives({ trip, dispatch }: { trip: Trip; dispatch: Dispatch }) {
   </section>;
 }
 
-export function Selection({ trip, dispatch, openReview, checkPrice, phase, guided, onGuideAdvance }: {
-  trip: Trip; dispatch: Dispatch; openReview: () => void; checkPrice: () => void; phase?: string; guided?: Step; onGuideAdvance: () => void;
+function hasChangedHotel({ trip, history }: TripState) {
+  return Boolean(trip.hotel && history.some((event) => event.before?.hotel
+    && event.before.hotel.id !== trip.hotel?.id && event.after.hotel?.id === trip.hotel?.id));
+}
+
+export function Selection({ state, dispatch, openReview, checkPrice, phase, guided, onGuideAdvance }: {
+  state: TripState; dispatch: Dispatch; openReview: () => void; checkPrice: () => void; phase?: string; guided?: Step; onGuideAdvance: () => void;
 }) {
-  const [modal, setModal] = useState<'other' | 'flight' | 'comment' | undefined>(guided?.edit);
+  const { trip } = state;
+  const [modal, setModal] = useState<'other' | 'flight' | undefined>(guided?.edit);
   const [submitted, setSubmitted] = useState(guided?.error === 'no-hotel');
   const reasonGroup = useRef<HTMLDivElement>(null);
   const missingReason = submitted && trip.hotel === null && !trip.noHotelReason;
@@ -249,7 +274,7 @@ export function Selection({ trip, dispatch, openReview, checkPrice, phase, guide
           </section>}
         <Allowances trip={trip} /><TripTerms trip={trip} />
       </div>
-      <CostAside trip={trip} showPrices onEdit={trip.noHotelOther || trip.overLimitReason || trip.comment ? () => setModal(trip.noHotelOther ? 'other' : 'comment') : undefined}
+      <CostAside trip={trip} dispatch={dispatch} hotelReplaced={hasChangedHotel(state)} showPrices
         primary={<Button className="block" disabled={phase === 'checking' || Boolean(trip.alternatives)} onClick={() => {
           if (trip.hotel === null && !trip.noHotelReason) {
             if (guided?.hint === 'Попробуйте отправить заявку без причины') { onGuideAdvance(); return; }
@@ -263,10 +288,6 @@ export function Selection({ trip, dispatch, openReview, checkPrice, phase, guide
     </div>
     {modal === 'other' && <TextDialog title="Другая причина" label="Причина" caption="Напишите, почему отель не нужен. Руководитель увидит это в заявке." button="Сохранить причину" initial={trip.noHotelOther} limit={300} min={3} onClose={() => setModal(undefined)}
       onSave={(text) => { dispatch({ type: 'setNoHotelReason', reason: 'other', text }); setModal(undefined); }} />}
-    {modal === 'comment' && <TextDialog title="Комментарий" label="Комментарий для руководителя" initial={trip.comment || trip.overLimitReason}
-      onClose={() => setModal(undefined)} onSave={(text) => {
-        if (dispatch({ type: trip.comment ? 'setComment' : 'setOverLimitReason', text }).ok) setModal(undefined);
-      }} />}
     {modal === 'flight' && <Modal title="Выберите рейс" onClose={() => setModal(undefined)}>
       {flightChoices.map(({ flight, alternativeIndex }, index, list) => <div className="stack" key={flight.id + '-' + alternativeIndex}>
         {list[index - 1]?.flight.dir !== flight.dir && <small className="workflow-flight-group">{(flight.dir === 'out' ? 'Туда, ' : 'Обратно, ') + new Date(flight.departAt).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' })}</small>}
@@ -380,8 +401,6 @@ export function ReviewScreen({ state, dispatch, send, error }: {
 }) {
   const { trip } = state;
   const returned = trip.status === 'returned';
-  const [edit, setEdit] = useState(false);
-  const editingOther = Boolean(trip.noHotelOther);
   return <main className={"container review-screen" + (returned ? " returned-review" : "")}>
     <TripHeading trip={trip} title={returned ? 'Заявку вернули с комментарием' : 'Проверьте и отправьте'} step={3} crumb="Проверка"
       subtitle={returned ? 'Остальное согласовано, поменять нужно только отель' : undefined} />
@@ -401,16 +420,11 @@ export function ReviewScreen({ state, dispatch, send, error }: {
         ].map(([title, detail], index) => <li key={title} className={!returned && index === 0 ? 'current' : 'upcoming'}><span className="step-marker" /><div><strong>{title}</strong><small>{detail}</small></div></li>)}
       </ol></section><TripTerms trip={trip} />
     </div>
-    <CostAside trip={trip} returned={returned} onEdit={() => setEdit(true)} primary={<>
+    <CostAside trip={trip} dispatch={dispatch} hotelReplaced={hasChangedHotel(state)} returned={returned} primary={<>
       {error && <small className="field-error" role="alert">{error}</small>}
       <Button className="block" disabled={returned && !canResubmit(trip)} onClick={send}>{returned ? 'Отправить снова' : 'Отправить на согласование'}</Button>
     </>} />
     </div>
-    {edit && <TextDialog title={editingOther ? 'Почему отель не нужен?' : 'Комментарий'} label={editingOther ? 'Причина' : 'Комментарий'}
-      initial={trip.noHotelOther || trip.comment || trip.overLimitReason} min={editingOther ? 3 : 1} limit={editingOther ? 300 : 500}
-      onClose={() => setEdit(false)} onSave={(text) => {
-        dispatch(editingOther ? { type: 'setNoHotelReason', reason: 'other', text } : { type: trip.overLimitReason ? 'setOverLimitReason' : 'setComment', text }); setEdit(false);
-      }} />}
   </main>;
 }
 
