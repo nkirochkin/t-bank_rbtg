@@ -52,7 +52,7 @@ try {
     await page.keyboard.press('Escape');
     await modal.waitFor({ state: 'hidden' });
     assert.equal(page.url(), beforeMap);
-    await button(page, 'Условия командировки Как считаются лимиты и суточные, что делать, если планы поменялись').click();
+    await page.getByRole('button', { name: /^Условия командировки/ }).click();
     await save(page, width, '03-terms');
 
     await seed(page, first, [first, second]);
@@ -65,6 +65,7 @@ try {
     await page.goto(root + '/status');
     await page.getByRole('link', { name: 'Чат с Ириной' }).click();
     await page.waitForURL(/\/thread$/);
+    await page.locator('.workflow-request').first().waitFor();
     assert.equal(await page.locator('.workflow-request').count(), 2);
     assert.equal(await button(page, 'Согласовать').count(), 0);
     await save(page, width, '08-employee');
