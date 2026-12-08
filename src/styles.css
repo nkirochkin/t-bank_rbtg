@@ -317,6 +317,8 @@ dialog[open] { animation: modal-enter 200ms ease-out; }
 .modal-heading h2 { font-size: 24px; line-height: 32px; }
 .modal-body p { color: var(--secondary); }
 .close { border: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--tint); color: var(--blue); font-size: 24px; flex: none; }
+.modal-close-plain { display: grid; place-items: center; flex: none; padding: 0; background: transparent; border: 0; color: var(--blue); font-size: 24px; width: 32px; height: 32px; border-radius: 8px; }
+.modal-close-plain:hover { background: var(--tint); }
 .date-range { display: flex; gap: 8px; }
 .date-range span { flex: 1; display: grid; gap: 5px; border-radius: 12px; background: var(--inset); padding: 10px 14px; color: var(--secondary); font-size: 13px; }
 .date-range span:last-child { background: var(--tint); }

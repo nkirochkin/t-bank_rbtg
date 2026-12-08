@@ -49,7 +49,7 @@ export function HotelGallery({ hotel, start, onClose, reviews }: {
       <header className="hotel-gallery-header">
         <div><h2 id={title}>{hotel.name}</h2><p>{[hotel.address, hotel.rating?.toLocaleString('ru-RU'), reviews].filter(Boolean).join(' · ')}</p></div>
         <span className="hotel-gallery-counter" aria-live="polite">{index + 1} / {photos.length}</span>
-        <button type="button" className="hotel-gallery-close" aria-label="Закрыть" onClick={close}>×</button>
+        <button type="button" className="modal-close-plain" aria-label="Закрыть" onClick={close}>×</button>
       </header>
       <div className="hotel-gallery-stage"
         onTouchStart={(event) => { startX.current = event.touches[0]?.clientX ?? null; }}
