@@ -69,13 +69,14 @@ export function pickFlights(flights: readonly Flight[], form: TripForm, city: Ci
   const allowPrevious = previousEvening && previousDate.getUTCDay() === 0;
   const departureDay = allowPrevious ? previousDate.toISOString().slice(0, 10) : window.day;
   const available = flights.filter((flight) => flight.cityId === city.id && flight.seatsLeft > 0).sort((a, b) => a.price - b.price);
+  const outbound = (day: string, evening: boolean) => available.find((flight) => {
+    if (flight.dir !== 'out' || Date.parse(flight.arriveAt) > window.latestArrival) return false;
+    const departure = localDateTime(flight.departAt, 'Europe/Moscow');
+    return departure.slice(0, 10) === day && (evening ? departure.slice(11) >= '17:00' : allowNight || departure.slice(11) >= '06:00');
+  });
+  // An early meeting falls back to an evening flight the day before instead of failing.
   return {
-    flightOut: available.find((flight) => {
-      if (flight.dir !== 'out' || Date.parse(flight.arriveAt) > window.latestArrival) return false;
-      const departure = localDateTime(flight.departAt, 'Europe/Moscow');
-      return departure.slice(0, 10) === departureDay
-        && (allowPrevious ? departure.slice(11) >= '17:00' : allowNight || departure.slice(11) >= '06:00');
-    }),
+    flightOut: outbound(departureDay, allowPrevious) ?? (allowPrevious ? undefined : outbound(previousDate.toISOString().slice(0, 10), true)),
     flightBack: available.find((flight) => flight.dir === 'back'
       && Date.parse(flight.departAt) >= window.earliestReturn
       && localDateTime(flight.departAt, city.timeZone).slice(0, 10) === window.returnDay),
