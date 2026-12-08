@@ -133,8 +133,6 @@
 .journey-date-aside .workflow-journey-totals h2 { font-size: 20px; line-height: 28px; font-weight: 500; }
 .journey-date-aside .workflow-journey-totals .detail-row { gap: 12px; }
 .journey-date-aside .detail-row strong { font: 500 15px/20px var(--font-body); }
-.journey-date-aside .workflow-journey-totals .detail-row > .close { width: 32px; height: 32px; }
-.journey-date-aside .workflow-journey-totals .detail-row > .close .icon { width: 16px; height: 16px; }
 .journey-date-aside .detail-row > .close:disabled { opacity: .4; }
 .journey-date-aside .workflow-summary-total > span { color: var(--text); font-size: 17px; }
 .journey-date-note { margin-top: -4px; color: #7a8494; text-align: center; }
@@ -375,11 +373,10 @@ button.hotel-photo > img { display: block; width: 100%; height: 100%; object-fit
 .workflow-carrier-logo { width: 20px; height: 20px; object-fit: contain; }
 .selection-screen .screen-title h1, .rules-screen .screen-title h1 { font-size: 32px; line-height: 1.15; }
 .selection-screen .card h2 { font-size: 20px; line-height: 28px; }
-.selection-screen .card-heading > strong { font: 500 20px/28px var(--font-heading); }
+.selection-screen .card-heading > strong,
+.card-heading > strong.per-diem-amount { font: 500 20px/28px var(--font-heading); white-space: nowrap; }
 .workflow-ready-hotel .workflow-hotel-price > strong { font: 600 26px/32px var(--font-body); }
 .workflow-ready-hotel .workflow-hotel-title h2 { font: 600 22px/28px var(--font-body); }
-.selection-screen .card-heading > strong { white-space: nowrap; }
-.card-heading > strong.per-diem-amount { font: 600 20px/28px var(--font-heading); white-space: nowrap; }
 .selection-screen :is(.workflow-card-foot, .workflow-hotel-title, .workflow-comment) p { font-size: 15px; }
 .rules-screen .card-heading h2 { font-size: 20px; line-height: 1.2; }
 .rules-screen .card-heading small, .workflow-rule small { display: block; margin-top: 4px; }
@@ -451,8 +448,9 @@ dialog[open][data-closing]::backdrop { animation: workflow-overlay-close 200ms e
 .workflow-inbox-item > .thread-inbox-meta small { white-space: nowrap; }
 .workflow-inbox-item > span:not(.thread-inbox-meta) { overflow-wrap: anywhere; }
 .workflow-inbox-item { color: inherit; }
-.workflow-journey-totals .detail-row > .close { display: grid; place-items: center; padding: 0; width: 40px; height: 40px; }
-.workflow-journey-totals .detail-row > .close .icon, .icon-tile > .icon { width: 20px; height: 20px; }
+.workflow-journey-totals .detail-row > .close { display: grid; place-items: center; padding: 0; width: 32px; height: 32px; }
+.workflow-journey-totals .detail-row > .close .icon { width: 16px; height: 16px; }
+.icon-tile > .icon { width: 20px; height: 20px; }
 .thread-cost-row .icon-tile { width: 40px; height: 40px; }
 
 .hotel-map-dialog { width: min(840px, calc(100% - 32px)); max-height: calc(100dvh - 32px); }
