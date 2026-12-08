@@ -542,3 +542,15 @@ body:has(.workflow-messenger) .demo-bar { bottom: 88px; }
     white-space: nowrap;
   }
 }
+
+/* Anton sees his own request as an outgoing message */
+.workflow-thread-messages .workflow-request.outgoing { justify-self: end; }
+.workflow-request.outgoing .thread-card-head { grid-template-columns: minmax(0, 1fr) auto; }
+.workflow-request-body > .badge { justify-self: start; width: auto; }
+
+/* Hotel rating row and tags, as in Figma 10b2 / 04 */
+.hotel-rating { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.hotel-rating .badge { margin-inline-start: 0; }
+.hotel-rating a { color: #336fee; font-size: 14px; line-height: 20px; }
+.hotel-rating a:hover { text-decoration: underline; }
+.tag { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 8px; background: #eef0f3; color: #333; font-size: 13px; line-height: 18px; }
