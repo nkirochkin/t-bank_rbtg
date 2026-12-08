@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Badge, Button, Icon, IconTile, IrinaAvatar, Notification } from '../components/ui';
 import { dateLabel, nightsLabel } from '../data/calendar';
 import { rub } from '../data/trip';
-import { demoNow } from '../domain/demo-data';
+import { demoNow, displayFlightNumber } from '../domain/demo-data';
 import { calculateCosts, calculateLimits, localDateTime, nightsBetween } from '../domain/policy';
 import type { ChangeRequest, Message, PendingDecision, Trip, TripState } from '../domain/types';
 import { tripLabels } from './journey';
@@ -35,7 +35,7 @@ function CostRow({ icon, title, caption, amount, warning }: {
 function RequestCard({ trip, corrected, time, title, subtitle, alert, actions, own = false }: {
   trip: Trip; corrected?: boolean; time: string; title?: string; subtitle?: string; alert?: ReactNode; actions?: ReactNode; own?: boolean;
 }) {
-  const flights = [trip.flightOut, trip.flightBack].filter(Boolean).map((flight) => flight?.id.match(/^([A-Z]+)(\d+)/)?.slice(1).join(' ')).filter(Boolean);
+  const flights = [trip.flightOut, trip.flightBack].filter((flight) => flight !== undefined).map(displayFlightNumber);
   return <article className={'card workflow-request' + (own ? ' outgoing' : '')}>
     <RouteArt trip={trip} />
     <div className="workflow-request-body">

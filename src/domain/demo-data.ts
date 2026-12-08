@@ -27,17 +27,17 @@ export const defaultForm: TripForm = {
 
 const moscow = 'Шереметьево';
 const kazan = 'Казань им. Тукая';
-function flight(id: string, dir: Flight['dir'], airport: string, departAt: string, arriveAt: string, price: number): Flight {
+function flight(id: string, flightNumber: number, dir: Flight['dir'], airport: string, departAt: string, arriveAt: string, price: number): Flight {
   const [from, to] = dir === 'out' ? [moscow, airport] : [airport, moscow];
   const cityId = airport === kazan ? 'kazan' : id.split('-')[0];
-  return { id, cityId, dir, from, to, departAt, arriveAt, price, seatsLeft: 4, carrier: airline };
+  return { id, cityId, dir, from, to, departAt, arriveAt, price, seatsLeft: 4, carrier: airline, number: 'SU ' + flightNumber };
 }
 
 const kazanFlights = [
-  flight('SU1190', 'out', kazan, '2026-12-02T07:40:00+03:00', '2026-12-02T09:15:00+03:00', 6400),
-  flight('kazan-out-alternative', 'out', kazan, '2026-12-02T08:05:00+03:00', '2026-12-02T09:40:00+03:00', 6500),
-  flight('kazan-back', 'back', kazan, '2026-12-04T19:20:00+03:00', '2026-12-04T20:55:00+03:00', 7100),
-  flight('kazan-back-alternative', 'back', kazan, '2026-12-04T19:40:00+03:00', '2026-12-04T21:15:00+03:00', 7300),
+  flight('SU1190', 1190, 'out', kazan, '2026-12-02T07:40:00+03:00', '2026-12-02T09:15:00+03:00', 6400),
+  flight('kazan-out-alternative', 1194, 'out', kazan, '2026-12-02T08:05:00+03:00', '2026-12-02T09:40:00+03:00', 6500),
+  flight('kazan-back', 1191, 'back', kazan, '2026-12-04T19:20:00+03:00', '2026-12-04T20:55:00+03:00', 7100),
+  flight('kazan-back-alternative', 1193, 'back', kazan, '2026-12-04T19:40:00+03:00', '2026-12-04T21:15:00+03:00', 7300),
 ];
 
 function hotel(cityId: string, id: string, name: string, pricePerNight: number, details: Partial<Hotel> = {}): Hotel {
@@ -59,14 +59,14 @@ export const demoCatalog: Catalog = {
   ],
   flights: [
     ...kazanFlights,
-    flight('tobolsk-out-1', 'out', 'Рощино', '2026-12-02T06:00:00+03:00', '2026-12-02T10:45:00+05:00', 11600),
-    flight('tobolsk-out-2', 'out', 'Рощино', '2026-12-02T07:00:00+03:00', '2026-12-02T11:45:00+05:00', 12600),
-    flight('tobolsk-back-1', 'back', 'Рощино', '2026-12-04T18:20:00+05:00', '2026-12-04T19:05:00+03:00', 12200),
-    flight('tobolsk-back-2', 'back', 'Рощино', '2026-12-04T20:20:00+05:00', '2026-12-04T21:05:00+03:00', 13000),
-    flight('novosibirsk-out-1', 'out', 'Толмачёво', '2026-12-02T06:00:00+03:00', '2026-12-02T14:10:00+07:00', 16200),
-    flight('novosibirsk-out-2', 'out', 'Толмачёво', '2026-12-02T07:10:00+03:00', '2026-12-02T15:20:00+07:00', 17200),
-    flight('novosibirsk-back-1', 'back', 'Толмачёво', '2026-12-04T18:20:00+07:00', '2026-12-04T18:30:00+03:00', 16900),
-    flight('novosibirsk-back-2', 'back', 'Толмачёво', '2026-12-04T20:20:00+07:00', '2026-12-04T20:30:00+03:00', 17900),
+    flight('tobolsk-out-1', 1500, 'out', 'Рощино', '2026-12-02T06:00:00+03:00', '2026-12-02T10:45:00+05:00', 11600),
+    flight('tobolsk-out-2', 1502, 'out', 'Рощино', '2026-12-02T07:00:00+03:00', '2026-12-02T11:45:00+05:00', 12600),
+    flight('tobolsk-back-1', 1501, 'back', 'Рощино', '2026-12-04T18:20:00+05:00', '2026-12-04T19:05:00+03:00', 12200),
+    flight('tobolsk-back-2', 1503, 'back', 'Рощино', '2026-12-04T20:20:00+05:00', '2026-12-04T21:05:00+03:00', 13000),
+    flight('novosibirsk-out-1', 1540, 'out', 'Толмачёво', '2026-12-02T06:00:00+03:00', '2026-12-02T14:10:00+07:00', 16200),
+    flight('novosibirsk-out-2', 1542, 'out', 'Толмачёво', '2026-12-02T07:10:00+03:00', '2026-12-02T15:20:00+07:00', 17200),
+    flight('novosibirsk-back-1', 1541, 'back', 'Толмачёво', '2026-12-04T18:20:00+07:00', '2026-12-04T18:30:00+03:00', 16900),
+    flight('novosibirsk-back-2', 1543, 'back', 'Толмачёво', '2026-12-04T20:20:00+07:00', '2026-12-04T20:30:00+03:00', 17900),
   ],
   hotels: [
     azimut,
@@ -134,10 +134,18 @@ const movedTrip = {
 };
 
 const morningReplacements = [
-  flight('kazan-out-0755', 'out', kazan, '2026-12-02T07:55:00+03:00', '2026-12-02T09:30:00+03:00', 6500),
-  { ...alternativeOut, price: 6600 },
-  flight('kazan-out-0810', 'out', kazan, '2026-12-02T08:10:00+03:00', '2026-12-02T09:45:00+03:00', 6700),
+  flight('kazan-out-0755', 1192, 'out', kazan, '2026-12-02T07:55:00+03:00', '2026-12-02T09:30:00+03:00', 6500),
+  alternativeOut,
+  flight('kazan-out-0810', 1196, 'out', kazan, '2026-12-02T08:10:00+03:00', '2026-12-02T09:45:00+03:00', 6700),
 ];
+
+const flightNumbers = new Map([...demoCatalog.flights, ...morningReplacements].map(({ id, number }) => [id, number]));
+
+export function displayFlightNumber(flight: Flight) {
+  // Existing sessions may contain flights saved before numbers were stored separately.
+  const scheduleId = flight.id.replace(/(?:-\d{4}-\d{2}-\d{2})?(?:-eve|-shifted)?$/, '');
+  return flight.number ?? flightNumbers.get(scheduleId) ?? 'SU 1190';
+}
 
 export function morningFlightAlternatives({ form, flightOut, flightBack, hotel }: Itinerary): Itinerary[] {
   const city = demoCatalog.cities.find(({ id }) => id === form.cityId);
@@ -150,7 +158,10 @@ export function morningFlightAlternatives({ form, flightOut, flightBack, hotel }
   return morningReplacements
     .map((option) => ({ ...option, id: option.id + '-' + day, departAt: shift(option.departAt), arriveAt: shift(option.arriveAt) }))
     .filter((option) => Date.parse(option.departAt) !== Date.parse(flightOut.departAt) && Date.parse(option.arriveAt) <= latestArrival)
-    .map((option) => ({ form, flightOut: option, flightBack, hotel }));
+    .map((option) => ({
+      form, flightBack, hotel,
+      flightOut: option.number === alternativeOut.number ? { ...option, price: flightOut.price } : option,
+    }));
 }
 
 export const scenarioSeeds = {
