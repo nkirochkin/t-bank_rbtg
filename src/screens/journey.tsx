@@ -193,6 +193,16 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
   </main>;
 }
 
+const tripHints: Partial<Record<Trip['status'], string>> = {
+  draft: 'Поездка собрана, осталось отправить Ирине',
+  pending_approval: 'Ирина обычно отвечает за 3 часа',
+  returned: 'Ирина вернула заявку с комментарием',
+  approved: 'Бронируем билеты и отель, обычно минут 15',
+  purchasing: 'Бронируем билеты и отель, обычно минут 15',
+  tickets_ready: 'Билеты и ваучер на почте. После поездки соберём отчёт',
+  in_trip: 'Документы и бронь под рукой',
+};
+
 export function MyTrips({ states, onOpen, onNew }: { states: TripState[]; onOpen: (id: string) => void; onNew: () => void }) {
   const [filter, setFilter] = useState('Все');
   const [report, setReport] = useState(false);
@@ -208,10 +218,11 @@ export function MyTrips({ states, onOpen, onNew }: { states: TripState[]; onOpen
       <div className="chips">{['Все', ...displayedGroups].map((name) => <Chip key={name} selected={filter === name} onClick={() => setFilter(name)}>{name}{name !== 'Все' && ' ' + (states.filter(({ trip }) => groupOf(trip) === name).length + (name === 'Прошедшие' ? pastTrips.length : 0))}</Chip>)}</div>
       {displayedGroups.filter((name) => filter === 'Все' || !displayedGroups.includes(filter) || name === filter).map((group) => <section key={group} className="stack my-trip-list"><h2>{group}</h2>
         {states.filter(({ trip }) => groupOf(trip) === group).map(({ trip }) => <article className="card stack" key={trip.id}>
-          <div className="workflow-card-foot"><div className="card-heading"><IconTile name="plane" /><div><h2>{cityOf(trip).name}</h2>
-            <small>{tripDates(trip)}, {trip.form.purpose.toLowerCase()}</small></div><Badge tone="info">{tripLabels[trip.status]}</Badge></div><strong>{rub(trip.totals.total)}</strong></div>
+          <div className="workflow-card-foot"><div className="card-heading"><IconTile name="plane" /><div><h2 className="my-trip-name">{cityOf(trip).name}<Badge tone="info">{tripLabels[trip.status]}</Badge></h2>
+            <small>{tripDates(trip)}, {trip.form.purpose.toLowerCase()}</small></div></div><strong>{rub(trip.totals.total)}</strong></div>
           <TripStepper active={tripProgress[trip.status]} />
-          <div className="actions"><Button small tone="secondary" onClick={() => onOpen(trip.id)}>{trip.status === 'draft' ? 'Продолжить' : 'Открыть'}</Button></div></article>)}
+          <div className="workflow-card-foot my-trip-foot"><small>{tripHints[trip.status] ?? ''}</small>
+            <Button small tone="secondary" onClick={() => onOpen(trip.id)}>{trip.status === 'draft' ? 'Продолжить' : 'Открыть'}</Button></div></article>)}
         {group === 'Прошедшие' && pastTrips.map((item) => <article className="card stack" key={item.id}>
           <div className="workflow-card-foot"><div className="card-heading"><IconTile name="plane" /><div><h2>{item.city}</h2><small>{item.details}</small></div>
             <Badge tone={item.report === 'pending' && !confirmed ? 'warning' : 'neutral'}>{item.report === 'pending' && !confirmed ? 'Ждёт отчёта' : 'Закрыта'}</Badge>
