@@ -1,5 +1,1 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="glyph">
-<path id="Vector" d="M6.86746 10.9748H20V11.5029C20 12.3302 19.3302 13.0013 18.5029 13.0029L6.86746 13.0251L10.2892 16.4974C10.8646 17.0813 10.8646 18.0191 10.2892 18.6031L9.89805 19L3 11.9999L9.89804 5L10.2892 5.39693C10.8646 5.98089 10.8646 6.91868 10.2891 7.50263L6.86746 10.9748Z" fill-rule="evenodd" clip-rule="evenodd" fill="#333333"/>
-</g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>

@@ -1,9 +1,14 @@
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useDialog } from './useDialog';
+import { useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NavLink, Link } from 'react-router-dom';
 
 export function Icon({ name, className = '' }: { name: string; className?: string }) {
   return <img alt="" className={'icon ' + className} src={'/icons/' + name + '.svg'} />;
+}
+
+export function IrinaAvatar({ className = '' }: { className?: string }) {
+  return <span aria-hidden="true" className={'irina-avatar ' + className}>ИС</span>;
 }
 
 export function Header({ hero = false, manager = false, dissolving = false, onReset }: { hero?: boolean; manager?: boolean; dissolving?: boolean; onReset: () => void }) {
@@ -19,7 +24,7 @@ export function Header({ hero = false, manager = false, dissolving = false, onRe
       </nav>
       <div className="profile">
         <div><strong>{manager ? 'Ирина Соколова' : 'Антон Мекрюгоров'}</strong><small>{manager ? 'Руководитель дизайна' : 'Продуктовый дизайнер'}</small></div>
-        {manager ? <span className="profile-avatar profile-initial" aria-hidden="true">И</span>
+        {manager ? <IrinaAvatar className="profile-avatar" />
           : <span className="profile-avatar"><img src="/art/avatar.jpg" alt="" width="40" height="40" /></span>}
       </div>
     </header>
@@ -90,17 +95,11 @@ export function IconTile({ name }: { name: string }) {
 
 export function Modal({ title, children, onClose, className }: { title: string; children: ReactNode; onClose: () => void; className?: string }) {
   const headingId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const { dialog, close } = useDialog(onClose);
 
-  useEffect(() => {
-    const node = dialog.current;
-    node?.showModal();
-    return () => node?.close();
-  }, []);
-
-  return <dialog ref={dialog} className={className} onCancel={(event) => { event.preventDefault(); onClose(); }} onClick={(event) => { if (event.target === dialog.current) onClose(); }} aria-labelledby={headingId}>
+  return <dialog ref={dialog} className={className} onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === dialog.current) close(); }} aria-labelledby={headingId}>
     <div className="modal-body">
-      <div className="modal-heading"><h2 id={headingId}>{title}</h2><button className="close" type="button" onClick={onClose} aria-label="Закрыть">×</button></div>
+      <div className="modal-heading"><h2 id={headingId}>{title}</h2><button className="close" type="button" onClick={close} aria-label="Закрыть">×</button></div>
       {children}
     </div>
   </dialog>;

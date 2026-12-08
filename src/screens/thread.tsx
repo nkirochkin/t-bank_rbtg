@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, Button, Icon, IconTile, Notification } from '../components/ui';
+import { Badge, Button, Icon, IconTile, IrinaAvatar, Notification } from '../components/ui';
 import { dateLabel, daysLabel, nightsLabel } from '../data/calendar';
 import { rub } from '../data/trip';
 import { demoNow } from '../domain/demo-data';
@@ -158,7 +158,10 @@ export function Thread({ state, inbox, dispatch, openTrip, manager = true, cabin
   const [mobileThread, setMobileThread] = useState(true);
   const [showSearch, setShowSearch] = useState(false);
   const [menu, setMenu] = useState(false);
-  useEffect(() => { if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight; }, [messages.length, mobileThread]);
+  useLayoutEffect(() => {
+    const viewport = scroll.current;
+    if (viewport) viewport.scrollTop = viewport.scrollHeight;
+  }, [trip.id, messages.length, mobileThread, mode]);
   function enterMode(next: typeof mode) { setMode(next); box.current?.focus(); }
 
   function send() {
@@ -199,10 +202,10 @@ export function Thread({ state, inbox, dispatch, openTrip, manager = true, cabin
         <span className="thread-inbox-meta"><small>{item.time}</small>{item.unread > 0 && <b aria-label={'Непрочитанных: ' + item.unread}>{item.unread}</b>}</span>
       </div>)}
     </aside>}
-    <section className="workflow-thread">
+    <section className={"workflow-thread" + (showSearch ? " workflow-thread-searching" : "")}>
       <header className="workflow-thread-head">
         {manager && <button type="button" className="workflow-mobile-back close" onClick={() => setMobileThread(false)} aria-label="К списку"><Icon name="back" /></button>}
-        <img src={manager ? '/art/avatar.jpg' : '/art/manager-avatar.jpg'} alt="" />
+        {manager ? <img src="/art/avatar.jpg" alt="" /> : <IrinaAvatar />}
         <div><h1>{manager ? 'Антон Мекрюгоров' : 'Ирина Соколова'}</h1><small>{manager ? 'В сети · продуктовый дизайнер' : 'В сети · руководитель дизайна'}</small></div>
         <div className="actions"><button type="button" className="close" onClick={() => setShowSearch(!showSearch)} aria-label="Поиск в треде"><Icon name="thread-search" /></button>
           <button type="button" className="close" aria-label="Действия" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="thread-more" /></button></div>

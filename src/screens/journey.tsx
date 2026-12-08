@@ -42,8 +42,8 @@ function JourneyTimeline({ state }: { state: TripState }) {
   </ol></section>;
 }
 
-export function Journey({ state, dispatch, openManager, openChange, openReview, startTrip, withdraw, auto, editingDates, requestDates, previewDates }: {
-  state: TripState; dispatch: Dispatch; openManager: () => void; openChange: () => void; openReview: () => void;
+export function Journey({ state, dispatch, openChange, openReview, startTrip, withdraw, auto, editingDates, requestDates, previewDates }: {
+  state: TripState; dispatch: Dispatch; openChange: () => void; openReview: () => void;
   startTrip: () => void; withdraw: () => void; auto: boolean; editingDates: boolean;
   requestDates: (start: string, end: string, reason: string) => void;
   previewDates: (start: string, end: string) => Trip['totals'] | undefined;
@@ -91,7 +91,7 @@ export function Journey({ state, dispatch, openManager, openChange, openReview, 
         {flightCancelled && <Notification tone="warning" title="Рейс отменили">Подобрали ближайшие варианты к встрече</Notification>}
         {trip.alternatives && !flightCancelled && <Notification tone="warning" title="Отель закончился">Выберите ближайший вариант в лимите</Notification>}
         <Alternatives trip={trip} dispatch={dispatch} />
-        {price && <Notification tone="warning" title="Цена изменилась при бронировании" action={<Link to="/manager">Ответить за Ирину</Link>}>
+        {price && <Notification tone="warning" title="Цена изменилась при бронировании">
           Бронь подорожала на {rub(price.diff)}. Ждём решение Ирины.
         </Notification>}
         <Disclosure title="История заявки" description="Кто, когда и что сделал с заявкой. Записи не редактируются">
@@ -131,14 +131,13 @@ export function Journey({ state, dispatch, openManager, openChange, openReview, 
         </section>
         {travelling && <section className="card stack"><h2>Документы для отчёта</h2><small>Приказ, билеты и бронь</small><Button tone="secondary" icon="doc" onClick={() => setDialog('receipts')}>Документы</Button></section>}
         {hasDocuments ? <section className="card stack"><p>Всё уже на почте и в «Мои поездки». Посадочные откроются в Wallet без интернета.</p>
-          <div className="actions"><Button small tone="secondary" icon="trip-plane" onClick={() => setDialog('tickets')}>Билеты</Button>
+          <div className="actions trip-document-actions"><Button small tone="secondary" icon="trip-plane" onClick={() => setDialog('tickets')}>Билеты</Button>
             <Button small tone="secondary" icon="trip-receipt" onClick={() => setDialog('receipts')}>Квитанции</Button>
             <Button small tone="secondary" icon="trip-support" aria-label="Чат поддержки" onClick={() => setDialog('support')} /></div></section>
           : <div className="actions"><Button tone="secondary" icon="support" onClick={() => setDialog('support')}>Чат поддержки</Button>
             {(pending || approved) && <Button tone="destructive" icon="withdraw" onClick={() => pending ? withdraw() : setDialog('cancel')}>Отозвать</Button>}</div>}
         {pending && auto && <small>Демо: через 12 секунд Ирина согласует заявку сама</small>}
-        {trip.status === 'returned' ? <Button onClick={openReview}>Исправить заявку</Button>
-          : <Button tone="ghost" onClick={openManager}>{pending || trip.pending ? 'Ответить за Ирину' : 'Открыть чат Ирины'}</Button>}
+        {trip.status === 'returned' && <Button onClick={openReview}>Исправить заявку</Button>}
       </aside>
     </div>
     {dialog && <Modal title={{ tickets: 'Билеты', receipts: 'Квитанции', support: 'Чат поддержки', cancel: 'Отозвать поездку?' }[dialog]} onClose={() => setDialog(undefined)}>

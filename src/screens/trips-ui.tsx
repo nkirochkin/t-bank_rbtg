@@ -26,7 +26,7 @@ export function TripHeading({ trip, title, step, crumb, subtitle }: {
   trip: Trip; title: string; step?: 2 | 3; crumb?: string; subtitle?: string;
 }) {
   return <div className="screen-title">
-    <Breadcrumbs>{crumb ? <><Link to="/trip">Новая поездка</Link><Icon name="separator" />{crumb}</> : cityOf(trip).name + ', ' + tripDates(trip)}</Breadcrumbs>
+    <Breadcrumbs>{crumb === 'Новая поездка' ? crumb : crumb ? <><Link to="/trip">Новая поездка</Link><Icon name="separator" />{crumb}</> : cityOf(trip).name + ', ' + tripDates(trip)}</Breadcrumbs>
     <h1>{title}</h1>
     <p>{subtitle ?? (cityOf(trip).name + ', ' + tripDates(trip) + ', ' + trip.form.purpose.toLowerCase() + ' в ' + localClock(trip.form.meetingAt, cityOf(trip).timeZone))}</p>
     {step && <Progress label={step === 2 ? 'Подборка' : 'Отправка'} step={step} />}
@@ -45,7 +45,7 @@ export function Ticket({ flight, trip }: { flight: Flight; trip: Trip }) {
   const duration = Math.round((Date.parse(flight.arriveAt) - Date.parse(flight.departAt)) / 60000);
   return <article className="workflow-ticket" aria-label={flight.dir === 'out' ? 'Билет туда' : 'Билет обратно'}>
     <div className="workflow-ticket-main">
-      <div className="workflow-ticket-label"><span><Icon name="plane" />{flight.carrier ?? 'Перелёт'}</span><small>{flight.id.startsWith('SU1190') ? 'SU 1190 · ' : ''}эконом</small></div>
+      <div className="workflow-ticket-label"><span>{flight.carrier === 'Аэрофлот' ? <img className="workflow-carrier-logo" src="/icons/aeroflot.png" alt="" /> : <Icon name="plane" />}{flight.carrier ?? 'Перелёт'}</span><small>{flight.id.startsWith('SU1190') ? 'SU 1190 · ' : ''}эконом</small></div>
       <div className="workflow-ticket-route">
         <div><strong>{localClock(flight.departAt, fromZone)}</strong><small>{flight.from}</small></div>
         <div className="workflow-ticket-duration"><small>{Math.floor(duration / 60)} ч {duration % 60} мин</small><span /></div>
@@ -79,15 +79,15 @@ function CostAside({ trip, primary, returned, onEdit, showPrices }: {
   return <aside className="stack">
     {returned ? <Banner image="returned-hotel" title="Осталось решить с отелем" caption="Замените отель, остальное Ирина уже согласовала" light />
       : showPrices && trip.zone === 'in' ? <Banner image="limit" title="Всё в лимите" caption={trip.hotel === null ? 'Без отеля. Причину Ирина увидит в заявке' : 'Причина не нужна, Ирине хватит одной кнопки'} />
-        : showPrices && <Notification tone="warning" title={trip.zone === 'travel_manager' ? 'Такую поездку согласует тревел-менеджер' : 'Поездка дороже лимита'} />}
+        : null}
     <section className="card workflow-summary">
       <MoneyTotal trip={trip} />
       <TripLimits trip={trip} />
-      {(onEdit || text) && <div className="workflow-comment"><div><strong>{trip.noHotelOther ? 'Причина' : 'Комментарий'}</strong>
-        {onEdit && <Button tone="ghost" small onClick={onEdit}>{text ? 'Изменить' : 'Добавить'}</Button>}</div>{text && <p>{text}</p>}</div>}
+      {(onEdit || text) && <div className="workflow-comment"><div><strong>Комментарий</strong>
+        {onEdit && <button type="button" className="workflow-comment-edit" onClick={onEdit}>{text ? 'Изменить' : 'Добавить'}</button>}</div>{text && <p>{text}</p>}</div>}
       <div className="summary-line summary-manager"><span>Согласует</span><strong>Ирина Соколова</strong></div>
       {primary}
-      <small>{returned ? 'Кнопка станет активной, когда отель заменён' : showPrices ? 'Цены на 14:30, перед отправкой проверим ещё раз' : 'Пока руководитель не ответил, заявку можно поменять или отозвать'}</small>
+      {!showPrices && <small>{returned ? 'Кнопка станет активной, когда отель заменён' : 'Пока руководитель не ответил, заявку можно поменять или отозвать'}</small>}
     </section>
   </aside>;
 }
@@ -116,10 +116,11 @@ export function ReadyHotel({ trip, remove, travelling = false }: { trip: Trip; r
   const [photo, setPhoto] = useState<number>();
   const photos = hotelPhotos(hotel);
   const info = hotelInfo[hotel.id];
+  const secondaryPhoto = photos.length > 1 ? 1 : 0;
   return <section className="card workflow-ready-hotel">
     {photos.length > 0 && <div className="workflow-gallery">
       <button type="button" className="workflow-gallery-main" aria-label="Открыть фотографии отеля" onClick={() => setPhoto(0)}><img src={photos[0].preview} alt={hotel.name} /></button>
-      {photos.length > 1 && <button type="button" onClick={() => setPhoto(1)} aria-label="Ещё фото"><img src={photos[1].preview} alt="" /><span>+{photos.length - 1} фото</span></button>}
+      <button type="button" onClick={() => setPhoto(secondaryPhoto)} aria-label={secondaryPhoto ? "Ещё фото" : "Фото отеля"}><img src={photos[secondaryPhoto].preview} alt="" /><span>{secondaryPhoto ? "+" + (photos.length - 1) + " фото" : "Фото"}</span></button>
       <Link to="/hotels?map=1"><img src="/art/map.jpg" alt="" /><span>На карте</span></Link>
     </div>}
     <div className="workflow-hotel-title"><div><h2>{hotel.name} {hotel.stars && <span className="stars">{'★'.repeat(hotel.stars)}</span>}
@@ -168,7 +169,7 @@ function Alternatives({ trip, dispatch }: { trip: Trip; dispatch: Dispatch }) {
 export function Selection({ trip, dispatch, openReview, checkPrice, phase, guided, onGuideAdvance }: {
   trip: Trip; dispatch: Dispatch; openReview: () => void; checkPrice: () => void; phase?: string; guided?: Step; onGuideAdvance: () => void;
 }) {
-  const [modal, setModal] = useState<'other' | 'flight' | undefined>(guided?.edit);
+  const [modal, setModal] = useState<'other' | 'flight' | 'comment' | undefined>(guided?.edit);
   const [submitted, setSubmitted] = useState(guided?.error === 'no-hotel');
   const reasonGroup = useRef<HTMLDivElement>(null);
   const missingReason = submitted && trip.hotel === null && !trip.noHotelReason;
@@ -176,7 +177,7 @@ export function Selection({ trip, dispatch, openReview, checkPrice, phase, guide
     if (reason === 'other' && guided?.error) onGuideAdvance();
     else if (reason === 'other') setModal('other'); else dispatch({ type: 'setNoHotelReason', reason });
   };
-  return <main className="container">
+  return <main className="container selection-screen">
     <TripHeading title={'Поездка в ' + inCity[trip.form.cityId as keyof typeof inCity] + ' собрана'} trip={trip} step={2} crumb="Новая поездка"
       subtitle={tripDates(trip) + ', ' + trip.form.purpose.toLowerCase() + ' в ' + localClock(trip.form.meetingAt, cityOf(trip).timeZone)} />
     <div className="columns booking-columns">
@@ -202,7 +203,7 @@ export function Selection({ trip, dispatch, openReview, checkPrice, phase, guide
           </section>}
         <Allowances trip={trip} /><TripTerms trip={trip} />
       </div>
-      <CostAside trip={trip} showPrices onEdit={trip.noHotelOther ? () => setModal('other') : undefined}
+      <CostAside trip={trip} showPrices onEdit={trip.noHotelOther || trip.overLimitReason || trip.comment ? () => setModal(trip.noHotelOther ? 'other' : 'comment') : undefined}
         primary={<Button className="block" disabled={phase === 'checking' || Boolean(trip.alternatives)} onClick={() => {
           if (trip.hotel === null && !trip.noHotelReason) {
             if (guided?.hint === 'Попробуйте отправить заявку без причины') { onGuideAdvance(); return; }
@@ -216,6 +217,10 @@ export function Selection({ trip, dispatch, openReview, checkPrice, phase, guide
     </div>
     {modal === 'other' && <TextDialog title="Другая причина" label="Причина" caption="Напишите, почему отель не нужен. Руководитель увидит это в заявке." button="Сохранить причину" initial={trip.noHotelOther} limit={300} min={3} onClose={() => setModal(undefined)}
       onSave={(text) => { dispatch({ type: 'setNoHotelReason', reason: 'other', text }); setModal(undefined); }} />}
+    {modal === 'comment' && <TextDialog title="Комментарий" label="Комментарий для руководителя" initial={trip.comment || trip.overLimitReason}
+      onClose={() => setModal(undefined)} onSave={(text) => {
+        if (dispatch({ type: trip.comment ? 'setComment' : 'setOverLimitReason', text }).ok) setModal(undefined);
+      }} />}
     {modal === 'flight' && <Modal title="Выберите рейс" onClose={() => setModal(undefined)}>
       {catalogForDates(trip.form).flights.filter((flight) => !flight.id.endsWith('-eve')).map((flight) => <div className="stack" key={flight.id}>
         <Ticket flight={flight} trip={trip} /><Button small tone="secondary" onClick={() => {

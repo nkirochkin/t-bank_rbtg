@@ -1,3 +1,4 @@
+import { useDialog } from './useDialog';
 import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Hotel } from '../domain/types';
@@ -19,20 +20,11 @@ export function HotelGallery({ hotel, start, onClose, reviews }: {
   const photos = hotelPhotos(hotel);
   const [index, setIndex] = useState(start);
   const title = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
+  const { dialog, close } = useDialog(onClose);
   const thumb = useRef<HTMLButtonElement>(null);
   const startX = useRef<number | null>(null);
   const reduce = useReducedMotion();
 
-  useEffect(() => {
-    const node = dialog.current;
-    const previous = document.activeElement;
-    node?.showModal();
-    return () => {
-      node?.close();
-      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
-    };
-  }, []);
   useEffect(() => {
     const item = thumb.current;
     const strip = item?.parentElement;
@@ -46,8 +38,8 @@ export function HotelGallery({ hotel, start, onClose, reviews }: {
   }
 
   return <dialog ref={dialog} className="hotel-gallery-dialog" aria-labelledby={title}
-    onCancel={(event) => { event.preventDefault(); onClose(); }}
-    onClick={(event) => { if (event.target === dialog.current) onClose(); }}
+    onCancel={(event) => { event.preventDefault(); close(); }}
+    onClick={(event) => { if (event.target === dialog.current) close(); }}
     onKeyDown={(event) => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       event.preventDefault();
@@ -57,7 +49,7 @@ export function HotelGallery({ hotel, start, onClose, reviews }: {
       <header className="hotel-gallery-header">
         <div><h2 id={title}>{hotel.name}</h2><p>{[hotel.address, hotel.rating?.toLocaleString('ru-RU'), reviews].filter(Boolean).join(' · ')}</p></div>
         <span className="hotel-gallery-counter" aria-live="polite">{index + 1} / {photos.length}</span>
-        <button type="button" className="hotel-gallery-close" aria-label="Закрыть" onClick={onClose}>×</button>
+        <button type="button" className="hotel-gallery-close" aria-label="Закрыть" onClick={close}>×</button>
       </header>
       <div className="hotel-gallery-stage"
         onTouchStart={(event) => { startX.current = event.touches[0]?.clientX ?? null; }}
