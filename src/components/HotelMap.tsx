@@ -15,6 +15,27 @@ setWorkerUrl(mapWorkerUrl);
 const minZoom = 12;
 const maxZoom = 19;
 
+// The GL layer throttles its redraws; after the map is removed a late call would read a null map.
+let glGuarded = false;
+function guardGlLayer() {
+  if (glGuarded) return;
+  glGuarded = true;
+  const proto = (L as unknown as { MaplibreGL?: { prototype: Record<string, unknown> } }).MaplibreGL?.prototype;
+  if (!proto) return;
+  for (const name of ['_update', '_transformGL', '_pinchZoom', '_animateZoom', '_zoomStart', '_zoomEnd', '_transitionEnd', '_resize']) {
+    const original = proto[name];
+    if (typeof original === 'function') proto[name] = function (this: { _map?: unknown }, ...args: unknown[]) { if (this._map) return original.apply(this, args); };
+  }
+  // _transitionEnd defers its work to the next frame, so guard that frame too.
+  const transitionEnd = proto._transitionEnd;
+  if (typeof transitionEnd === 'function') proto._transitionEnd = function (this: { _map?: unknown }, ...args: unknown[]) {
+    const util = L.Util as unknown as { requestAnimFrame: (fn: (...a: unknown[]) => void, ctx?: unknown, immediate?: boolean) => number };
+    const raf = util.requestAnimFrame;
+    util.requestAnimFrame = (fn, ctx, immediate) => raf((...a: unknown[]) => { if (this._map) fn.apply(ctx, a); }, undefined, immediate);
+    try { return transitionEnd.apply(this, args); } finally { util.requestAnimFrame = raf; }
+  };
+}
+
 export function HotelMap({ markers, selected, onSelect, inDialog = false }: {
   markers: Hotel[]; selected: string | null; onSelect: (id: string) => void; inDialog?: boolean;
 }) {
@@ -98,11 +119,8 @@ export function HotelMap({ markers, selected, onSelect, inDialog = false }: {
     setZoom(map.getZoom());
 
     if (document.createElement('canvas').getContext('webgl2')) {
+      guardGlLayer();
       const base = L.maplibreGL({ style: kazanMapStyle, attributionControl: false });
-      // The GL layer throttles its redraw; after the map is removed a late call would read a null map.
-      const layer = base as unknown as { _update?: (...args: unknown[]) => void; _map?: unknown };
-      const update = layer._update;
-      if (update) layer._update = function (this: typeof layer, ...args: unknown[]) { if (this._map) update.apply(this, args); };
       base.addTo(map);
       base.getMaplibreMap().on('error', () => setTileError(true));
       base.getMaplibreMap().on('idle', () => setTileError(false));

@@ -55,7 +55,7 @@
 .workflow-ticket-label .icon { width: 18px; height: 18px; }
 .workflow-ticket-route { margin-top: 7px; align-items: start; }
 .workflow-ticket-route > div:last-child { text-align: right; }
-.workflow-ticket-route strong { display: block; font-size: 20px; line-height: 24px; }
+.workflow-ticket-route strong { display: block; font-size: 22px; line-height: 24px; font-weight: 600; }
 .workflow-ticket-route small { display: block; }
 .workflow-ticket-duration { flex: 1; display: grid; place-items: center; min-width: 48px; }
 .workflow-ticket-duration span { width: 100%; margin-top: 4px; height: 1px; background: #dee2e8; }
@@ -316,8 +316,10 @@ button.hotel-photo > img { display: block; width: 100%; height: 100%; object-fit
 .workflow-comment-edit:hover { text-decoration: underline; }
 .workflow-carrier-logo { width: 20px; height: 20px; object-fit: contain; }
 .selection-screen .screen-title h1, .rules-screen .screen-title h1 { font-size: 32px; line-height: 1.15; }
-.selection-screen .card h2 { font-size: 24px; line-height: 1.2; }
-.selection-screen .workflow-hotel-price > strong, .selection-screen .card-heading > strong { font-size: 28px; }
+.selection-screen .card h2 { font-size: 20px; line-height: 28px; }
+.selection-screen .card-heading > strong { font: 500 20px/28px var(--font-heading); }
+.selection-screen .workflow-hotel-price > strong { font: 600 26px/32px var(--font-body); }
+.selection-screen .workflow-hotel-title h2 { font: 600 22px/28px var(--font-body); }
 .selection-screen .card-heading > strong { white-space: nowrap; }
 .selection-screen :is(.workflow-card-foot, .workflow-hotel-title, .workflow-comment) p { font-size: 15px; }
 .rules-screen .card-heading h2 { font-size: 20px; line-height: 1.2; }
@@ -445,3 +447,4 @@ body:has(.workflow-messenger) { padding-bottom: 0; overflow: hidden; }
 body:has(.workflow-messenger) .demo-bar { bottom: 88px; }
 @media (max-width: 767px) { .workflow-messenger { height: calc(100svh - 64px); } }
 .live-popover [role=option]:disabled { opacity: .45; cursor: default; }
+.workflow-ticket-stub strong { font: 600 22px/24px var(--font-body); }

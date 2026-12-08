@@ -69,9 +69,9 @@ export function Badge({ tone = 'neutral', children }: { tone?: NoticeTone | 'neu
 
 export function TripTotal({ booking, perDiem, total }: { booking: string; perDiem: string; total: string }) {
   return <dl className="trip-total">
+    <div><dt>Поездка</dt><dd>{total}</dd></div>
     <div><dt>Бронь</dt><dd>{booking}</dd></div>
     <div><dt>Суточные</dt><dd>{perDiem}</dd></div>
-    <div><dt>Поездка</dt><dd>{total}</dd></div>
   </dl>;
 }
 
