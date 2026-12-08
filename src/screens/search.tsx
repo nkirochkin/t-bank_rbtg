@@ -87,7 +87,7 @@ export function SearchHero({ fields, onChange, onSubmit, leaving, error }: {
     if (field === 'time') requestAnimationFrame(() => timeButtons.current?.querySelector('button')?.focus());
   }
 
-  function selectCity(id: string) { patch({ cityId: id }); setOpen('date'); }
+  function selectCity(id: string) { if (id !== 'kazan') return; patch({ cityId: id }); setOpen('date'); }
   function selectTime(time: string) {
     patch({ time, back: fields.back || shiftDay(fields.date, 2), budget: fields.budget || budgets[0], purpose: fields.purpose || purposes[0] });
     setOpen(undefined);
@@ -149,8 +149,8 @@ export function SearchHero({ fields, onChange, onSubmit, leaving, error }: {
               }} /></span>
           </label>
           {open === 'cityId' && <div className="live-popover"><small>Недавние</small><div role="listbox" id={cityList}>
-            {options.map((entry, index) => <button type="button" role="option" aria-selected={index === highlight} id={cityList + '-' + index} key={entry.id} onClick={() => selectCity(entry.id)}>
-              <Icon name="pin" /><span>{entry.name}<small>{entry.region}{entry.id === 'kazan' ? ' · ездили в октябре' : ''}</small></span>
+            {options.map((entry, index) => <button type="button" role="option" aria-selected={index === highlight} aria-disabled={entry.id !== 'kazan'} disabled={entry.id !== 'kazan'} id={cityList + '-' + index} key={entry.id} onClick={() => selectCity(entry.id)}>
+              <Icon name="pin" /><span>{entry.name}<small>{entry.id === 'kazan' ? entry.region + ' · ездили в октябре' : 'В демо доступна только Казань'}</small></span>
             </button>)}
             {!options.length && <small>Город не найден</small>}
           </div></div>}

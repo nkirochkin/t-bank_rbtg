@@ -288,7 +288,7 @@ export function App() {
     const form = searchForm(current.fields);
     const result = buildTrip(form, { id: crypto.randomUUID(), grade: users.anton.grade, at: demoNow, catalog: catalogForDates(form) });
     if (!result.ok) {
-      setError(result.code === 'NO_FLIGHTS' ? 'На это время нет подходящих рейсов. Выберите другое время встречи.' : 'Проверьте даты поездки.');
+      setError(form.cityId !== 'kazan' ? 'В демо доступна поездка в Казань' : result.code === 'NO_FLIGHTS' ? 'На это время нет подходящих рейсов. Выберите другое время встречи.' : 'Проверьте даты поездки.');
       return;
     }
     if (guide?.step.build) {
@@ -477,7 +477,7 @@ export function App() {
     </Routes>
     </motion.div>
     </AnimatePresence>
-    <DemoBar initiallyExpanded={guide?.scenario.id === 'check-prices' && guide.index === 0} scenario={guide?.scenario ?? mainScenario} step={step} free={!guide && manualIndex === undefined}
+    <DemoBar initiallyExpanded={!!guide} scenario={guide?.scenario ?? mainScenario} step={step} free={!guide && manualIndex === undefined}
       switchRole={roleAvailable ? switchRole : undefined} index={guide?.index ?? manualIndex ?? 0}
       irina={manager} completed={completed} onGo={jump} onAction={guide ? () => { if (guide.step.build && guide.scenario.id === 'check-prices') start(); else advance(); } : manualAction}
       onPrevious={guide && guide.index > 0 ? () => jump(guide.scenario, guide.index - 1) : manualBack} onReset={resetGuide} />

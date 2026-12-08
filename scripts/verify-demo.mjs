@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { scenarios, stepUrl } from '../src/demo/scenarios.ts';
 
-const browser = await chromium.launch(process.env.TBANK_SINGLE_PROCESS ? { args: ['--single-process', '--no-zygote'] } : {});
+const browser = await chromium.launch({ ...(process.env.TBANK_SINGLE_PROCESS ? { args: ['--single-process', '--no-zygote'] } : {}), ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
 const root = 'http://127.0.0.1:4173';
 const errors = [];
@@ -179,14 +179,12 @@ try {
     }
   }
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.evaluate(() => sessionStorage.removeItem('t-chemodany-guide-expanded'));
+  await page.evaluate(() => sessionStorage.clear());
   await go('/?scenario=in-limit&step=5');
   await page.waitForURL(/\/status\?scenario=in-limit&step=5/);
   const roleChip = page.getByRole('button', { name: /сценарии и шаги/i });
-  assert.equal(await roleChip.getAttribute('aria-expanded'), 'false');
-  await roleChip.hover();
-  assert.equal(await roleChip.getAttribute('aria-expanded'), 'false');
-  await roleChip.click();
+  // In a guided scenario the bar opens expanded so the next action is visible.
+  assert.equal(await roleChip.getAttribute('aria-expanded'), 'true');
   await button('Пропустить').click();
   await page.waitForURL(/\/approvals\?scenario=in-limit&step=6/);
   await page.getByRole('status').getByText(/Теперь вы Ирина/).waitFor();

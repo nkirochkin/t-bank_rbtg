@@ -93,12 +93,17 @@ export function HotelMap({ markers, selected, onSelect, inDialog = false }: {
       for (const hotel of hotels) bounds.extend(hotel.walk.position);
       map.fitBounds(bounds, { paddingTopLeft: [40, 35], paddingBottomRight: [40, 53], maxZoom: 16, animate: false });
     };
-    map.on('zoomend', () => setZoom(map.getZoom()));
+    map.on('zoomend', () => { try { setZoom(map.getZoom()); } catch { /* map already removed */ } });
     frame.current();
     setZoom(map.getZoom());
 
     if (document.createElement('canvas').getContext('webgl2')) {
-      const base = L.maplibreGL({ style: kazanMapStyle, attributionControl: false }).addTo(map);
+      const base = L.maplibreGL({ style: kazanMapStyle, attributionControl: false });
+      // The GL layer throttles its redraw; after the map is removed a late call would read a null map.
+      const layer = base as unknown as { _update?: (...args: unknown[]) => void; _map?: unknown };
+      const update = layer._update;
+      if (update) layer._update = function (this: typeof layer, ...args: unknown[]) { if (this._map) update.apply(this, args); };
+      base.addTo(map);
       base.getMaplibreMap().on('error', () => setTileError(true));
       base.getMaplibreMap().on('idle', () => setTileError(false));
     } else {
@@ -109,6 +114,7 @@ export function HotelMap({ markers, selected, onSelect, inDialog = false }: {
     resize.observe(element);
     return () => {
       resize.disconnect();
+      map.off();
       map.remove();
       pins.clear();
       mapRef.current = null;
