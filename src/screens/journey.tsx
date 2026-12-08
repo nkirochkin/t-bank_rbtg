@@ -182,7 +182,6 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
             <Link className="button secondary small trip-document-chat" to="/thread?dialog=support" aria-label="Чат поддержки"><Icon name="trip-support" /></Link></div></section>
           : <div className="actions"><ButtonLink to="/thread?dialog=support" icon="support">Чат поддержки</ButtonLink>
             {(pending || approved) && <Button tone="destructive" icon="withdraw" onClick={() => pending ? withdraw() : setDialog('cancel')}>Отозвать</Button>}</div>}
-        <Link className="journey-chat-link" to="/thread">Чат с Ириной</Link>
         {trip.status === 'returned' && <Button onClick={openReview}>Исправить заявку</Button>}
       </aside>
     </div>
