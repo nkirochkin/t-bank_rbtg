@@ -66,6 +66,25 @@
 .workflow-ticket-stub::before, .workflow-ticket-stub::after { content: ''; position: absolute; left: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); }
 .workflow-ticket-stub::before { top: -7px; }
 .workflow-ticket-stub::after { bottom: -7px; }
+
+.workflow-ticket:has(.workflow-ticket-hit) {
+  position: relative;
+  box-shadow: inset 0 0 0 1.5px var(--ticket-outline, transparent);
+}
+.workflow-ticket-hit { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; border-radius: inherit; background: transparent; }
+.workflow-ticket-hit:focus-visible { outline: none; }
+.workflow-ticket-selected, .workflow-ticket:has(.workflow-ticket-hit:is(:active, :focus-visible)) { --ticket-outline: var(--blue); }
+@media (hover: hover) {
+  .workflow-ticket:has(.workflow-ticket-hit:hover) { --ticket-outline: var(--blue); }
+}
+
+/* Match the inset border with a semicircle at each edge of the perforation. */
+.workflow-ticket:has(.workflow-ticket-hit) .workflow-ticket-stub::before,
+.workflow-ticket:has(.workflow-ticket-hit) .workflow-ticket-stub::after {
+  background: radial-gradient(circle, var(--surface) 5.25px, var(--ticket-outline, var(--surface)) 5.75px 6.75px, transparent 7px);
+}
+.workflow-ticket:has(.workflow-ticket-hit) .workflow-ticket-stub::before { clip-path: inset(50% 0 0); }
+.workflow-ticket:has(.workflow-ticket-hit) .workflow-ticket-stub::after { clip-path: inset(0 0 50%); }
 .workflow-card-foot, .workflow-hotel-title, .workflow-hotel-foot, .workflow-comment > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .workflow-summary { display: grid; gap: 16px; padding: 24px; font: 400 15px/20px var(--font-body); }
 .workflow-summary-total { align-items: center; padding-bottom: 16px; border-bottom: 1px solid var(--divider); }
@@ -239,7 +258,6 @@ dialog.hotel-gallery-dialog::backdrop { animation: workflow-fade 200ms ease-out 
 .hotel-gallery-header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; gap: 16px; }
 .hotel-gallery-header p { color: var(--text-2); margin-top: 4px; }
 .hotel-gallery-counter { align-self: center; white-space: nowrap; color: var(--text-2); }
-.hotel-gallery-close { background: transparent; border: 0; color: var(--blue); font-size: 24px; width: 32px; height: 32px; border-radius: 8px; }
 .hotel-gallery-stage { position: relative; height: min(520px, 55dvh); min-height: 180px; border-radius: 16px; overflow: hidden; background: var(--surface-2); touch-action: pan-y; }
 .hotel-gallery-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hotel-gallery-arrow { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-items: center; border: 0; border-radius: 50%; background: white; box-shadow: var(--shadow-card); width: 44px; height: 44px; font-size: 28px; line-height: 1; }

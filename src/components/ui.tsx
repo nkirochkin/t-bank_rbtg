@@ -93,13 +93,16 @@ export function IconTile({ name }: { name: string }) {
   return <span className="icon-tile"><Icon name={name} /></span>;
 }
 
-export function Modal({ title, children, onClose, className, footer }: { title: string; children: ReactNode; onClose: () => void; className?: string; footer?: (close: () => void) => ReactNode }) {
+export function Modal({ title, children, onClose, className, footer, plainClose = false }: {
+  title: string; children: ReactNode; onClose: () => void; className?: string;
+  footer?: (close: () => void) => ReactNode; plainClose?: boolean;
+}) {
   const headingId = useId();
   const { dialog, close } = useDialog(onClose);
 
   return <dialog ref={dialog} className={className} onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === dialog.current) close(); }} aria-labelledby={headingId}>
     <div className="modal-body">
-      <div className="modal-heading"><h2 id={headingId}>{title}</h2><button className="close" type="button" onClick={close} aria-label="Закрыть">×</button></div>
+      <div className="modal-heading"><h2 id={headingId}>{title}</h2><button className={plainClose ? 'modal-close-plain' : 'close'} type="button" onClick={close} aria-label="Закрыть">×</button></div>
       {children}
       {footer?.(close)}
     </div>

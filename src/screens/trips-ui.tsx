@@ -43,13 +43,18 @@ export function EmployeeTripTotal({ total }: { total: number }) {
   return <div className="summary-line workflow-summary-total"><span>Поездка</span><strong>{rub(total)}</strong></div>;
 }
 
-export function Ticket({ flight, trip }: { flight: Flight; trip: Trip }) {
+export function Ticket({ flight, trip, onSelect, selected = false }: {
+  flight: Flight; trip: Trip; onSelect?: () => void; selected?: boolean;
+}) {
   const awayZone = cityOf(trip).timeZone;
   const fromZone = flight.dir === 'out' ? 'Europe/Moscow' : awayZone;
   const toZone = flight.dir === 'out' ? awayZone : 'Europe/Moscow';
   const date = localDateTime(flight.departAt, fromZone).slice(0, 10);
   const duration = Math.round((Date.parse(flight.arriveAt) - Date.parse(flight.departAt)) / 60000);
-  return <article className="workflow-ticket" aria-label={flight.dir === 'out' ? 'Билет туда' : 'Билет обратно'}>
+  const direction = flight.dir === 'out' ? 'Билет туда' : 'Билет обратно';
+  const dateText = dateLabel(date, { weekday: 'short', day: 'numeric', month: 'short' });
+  const price = rub(flight.price);
+  return <article className={'workflow-ticket' + (selected ? ' workflow-ticket-selected' : '')} aria-label={onSelect ? undefined : direction}>
     <div className="workflow-ticket-main">
       <div className="workflow-ticket-label"><span><img className="workflow-carrier-logo" src="/icons/aeroflot.png" alt="" />{airline}</span><small>{flight.id.startsWith('SU1190') ? 'SU 1190 · ' : ''}эконом</small></div>
       <div className="workflow-ticket-route">
@@ -58,7 +63,10 @@ export function Ticket({ flight, trip }: { flight: Flight; trip: Trip }) {
         <div><strong>{localClock(flight.arriveAt, toZone)}</strong><small>{flight.to}</small></div>
       </div>
     </div>
-    <div className="workflow-ticket-stub"><small>{dateLabel(date, { weekday: 'short', day: 'numeric', month: 'short' })}</small><strong>{rub(flight.price)}</strong></div>
+    <div className="workflow-ticket-stub"><small>{dateText}</small><strong>{price}</strong></div>
+    {onSelect && <button className="workflow-ticket-hit" type="button" onClick={onSelect}
+      aria-label={direction + ', ' + dateText + ', ' + flight.from + ' ' + localClock(flight.departAt, fromZone)
+        + ' — ' + flight.to + ' ' + localClock(flight.arriveAt, toZone) + ', ' + price + (selected ? ', текущий рейс' : '')} />}
   </article>;
 }
 
@@ -288,15 +296,15 @@ export function Selection({ state, dispatch, openReview, checkPrice, phase, guid
     </div>
     {modal === 'other' && <TextDialog title="Другая причина" label="Причина" caption="Напишите, почему отель не нужен. Руководитель увидит это в заявке." button="Сохранить причину" initial={trip.noHotelOther} limit={300} min={3} onClose={() => setModal(undefined)}
       onSave={(text) => { dispatch({ type: 'setNoHotelReason', reason: 'other', text }); setModal(undefined); }} />}
-    {modal === 'flight' && <Modal title="Выберите рейс" onClose={() => setModal(undefined)}>
+    {modal === 'flight' && <Modal title="Выберите рейс" plainClose onClose={() => setModal(undefined)}>
       {flightChoices.map(({ flight, alternativeIndex }, index, list) => <div className="stack" key={flight.id + '-' + alternativeIndex}>
         {list[index - 1]?.flight.dir !== flight.dir && <small className="workflow-flight-group">{(flight.dir === 'out' ? 'Туда, ' : 'Обратно, ') + new Date(flight.departAt).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' })}</small>}
-        <Ticket flight={flight} trip={trip} /><Button small tone="secondary" onClick={() => {
+        <Ticket flight={flight} trip={trip} selected={bookedFlights.some(({ id }) => id === flight.id)} onSelect={() => {
           const action = alternativeIndex === undefined
             ? { type: 'selectFlight' as const, flightId: flight.id }
             : { type: 'pickAlternative' as const, index: alternativeIndex };
           if (dispatch(action).ok) setModal(undefined);
-        }}>Выбрать</Button></div>)}
+        }} /></div>)}
     </Modal>}
   </main>;
 }
