@@ -6,14 +6,14 @@ const caseUrl = 'https://nkirochkin.ch/ru/projects/t-chemodany';
 const groups = [...new Set(scenarios.map(({ group }) => group))];
 type Scenario = typeof scenarios[number];
 
-export function DemoBar({ scenario, step, index, irina, completed, onGo, onAction, onPrevious, onReset, free, switchRole }: {
-  free?: boolean; switchRole?: () => void;
+export function DemoBar({ scenario, step, index, irina, completed, onGo, onAction, onPrevious, onReset, free, switchRole, initiallyExpanded = false }: {
+  free?: boolean; switchRole?: () => void; initiallyExpanded?: boolean;
   scenario: Scenario; step: Step; index: number; irina: boolean; completed: string[];
   onGo: (scenario: Scenario, index: number) => void; onAction?: () => void; onPrevious?: () => void; onReset: () => void;
 }) {
   const [expanded, setExpanded] = useState(() => {
-    try { return sessionStorage.getItem('t-chemodany-guide-expanded') === 'true'; }
-    catch { return false; }
+    try { const stored = sessionStorage.getItem('t-chemodany-guide-expanded'); return stored === null ? initiallyExpanded : stored === 'true'; }
+    catch { return initiallyExpanded; }
   });
   const [menu, setMenu] = useState(false);
   const [hint, setHint] = useState<string>();
@@ -93,7 +93,7 @@ export function DemoBar({ scenario, step, index, irina, completed, onGo, onActio
     onGo(target, targetIndex);
   }
 
-  return <div ref={panel} className={'demo-bar' + (expanded ? ' is-expanded' : '') + (finished ? ' is-finished' : '') + (free ? ' is-free' : '')} aria-label="Навигация по демо">
+  return <div ref={panel} className={'demo-bar' + (expanded ? ' is-expanded' : '') + (finished ? ' is-finished' : '') + (free ? ' is-free' : '') + (initiallyExpanded ? ' is-default-entry' : '')} aria-label="Навигация по демо">
     {finished && expanded && !menu && <div className="demo-finished-notice">✓ Сценарий пройден</div>}
     {((hint && (expanded || step.showHintWhenCollapsed) && !menu) || roleNotice) && <div className="demo-hint" role="status" key={roleNotice ?? hint}>{roleNotice ?? hint}</div>}
     {menu && expanded && <section id={listId} className="demo-menu" aria-label="Сценарии демо">

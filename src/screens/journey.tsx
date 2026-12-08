@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link } from 'react-router-dom';
-import { Badge, Banner, Breadcrumbs, Button, ButtonLink, Chip, Disclosure, Icon, IconTile, Modal, Notification } from '../components/ui';
+import { Badge, Banner, Breadcrumbs, Button, ButtonLink, Chip, Disclosure, Icon, IconTile, IrinaAvatar, Modal, Notification } from '../components/ui';
 import { DatePicker } from '../components/DatePicker';
 import { daysLabel, nightsLabel } from '../data/calendar';
 import { rub } from '../data/trip';
@@ -26,10 +26,11 @@ const eventLabels: Record<string, string> = {
 
 function JourneyTimeline({ state }: { state: TripState }) {
   const { trip } = state;
+  const approvedAt = state.history.slice().reverse().find(({ type }) => type === 'approve')?.at;
   const active = { draft: 0, pending_approval: 1, returned: 1, approved: 2, purchasing: 2, tickets_ready: 3, in_trip: 4, closed: 6, cancelled: -1, travel_manager: 1 }[trip.status];
   const steps = [
-    ['Заявка отправлена', 'Сегодня, 14:32'],
-    [active > 1 ? 'Согласовано руководителем' : 'Согласование руководителя', active > 1 ? 'Сегодня, 14:40' : trip.zone === 'in' ? 'Всё в лимите, причина не нужна' : 'Ирина проверяет заявку'],
+    ['Заявка отправлена', trip.sentAt ? localClock(trip.sentAt) : ''],
+    [active > 1 ? 'Согласовано руководителем' : 'Согласование руководителя', active > 1 && approvedAt ? localClock(approvedAt) : trip.zone === 'in' ? 'Всё в лимите, причина не нужна' : 'Ирина проверяет заявку'],
     ['Бронирование', 'Сервис выкупит сам, обычно минут 15 после согласования'],
     ['Документы для отчёта', 'Пришлём на почту и в «Мои поездки»'],
     ['Поездка', tripDates(trip) + ', ' + cityOf(trip).name],
@@ -47,6 +48,43 @@ function JourneyTimeline({ state }: { state: TripState }) {
       </motion.div></AnimatePresence></div>
     </li>)}
   </ol></section>;
+}
+
+const eventActors = { anton: 'Антон Мекрюгоров', irina: 'Ирина Соколова', bot: 'Т-Чемоданы' };
+
+function History({ state }: { state: TripState }) {
+  return <ul className="workflow-history">{state.history.filter((event) => eventLabels[event.type]).map(({ actor, type, at, before, after, note }, index) => {
+    const proposed = type === 'requestChange' && after.pending?.kind === 'approve_change' ? { ...after, ...after.pending.change.after } : after;
+    const differences = before ? [
+      [cityOf(before).name, cityOf(proposed).name],
+      [tripDates(before), tripDates(proposed)],
+      [before.hotel?.name ?? 'Без отеля', proposed.hotel?.name ?? 'Без отеля'],
+      [before.flightOut && localClock(before.flightOut.departAt), proposed.flightOut && localClock(proposed.flightOut.departAt)],
+      [rub(before.totals.booking), rub(proposed.totals.booking)],
+    ].filter(([old, next]) => old && next && old !== next) : [];
+    return <li key={at + '-' + index}>
+      <div className="history-actor">{actor === 'irina' ? <IrinaAvatar /> : actor === 'anton' ? <img src="/art/avatar.jpg" alt="" /> : <IconTile name="briefcase" />}
+        <div><strong>{eventActors[actor]}</strong><time dateTime={at}>{localClock(at)}</time></div>
+      </div>
+      <p>{eventLabels[type]}</p>
+      {differences.map(([old, next], index) => <p className="history-diff" key={index}><span>{old}</span><span aria-hidden="true">→</span><strong>{next}</strong></p>)}
+      {note && <small>{note}</small>}
+    </li>;
+  })}</ul>;
+}
+
+const tripProgress: Record<Trip['status'], number> = {
+  draft: 0, pending_approval: 1, returned: 1, approved: 2, purchasing: 2, tickets_ready: 3,
+  in_trip: 3, closed: 5, cancelled: -1, travel_manager: 1,
+};
+
+function TripStepper({ active }: { active: number }) {
+  return <ol className="my-trip-stepper" aria-label="Этапы поездки">
+    {['Заявка', 'Согласование', 'Бронь', 'Поездка', 'Отчёт'].map((step, index) =>
+      <li key={step} data-step={index < active ? 'done' : index === active ? 'current' : 'upcoming'} aria-current={index === active ? 'step' : undefined}>
+        <span aria-hidden="true">{index < active ? '✓' : index === active ? '•' : ''}</span>{step}
+      </li>)}
+  </ol>;
 }
 
 export function Journey({ state, dispatch, openChange, openReview, startTrip, withdraw, editingDates, requestDates, previewDates }: {
@@ -80,7 +118,7 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
     : pending ? 'Обычно отвечают за 3 часа. Напишем, как только будет решение'
     : moved ? 'Новые билеты уже на почте' : price ? 'Цена выросла больше чем на 10%' : travelling
       ? 'Билеты и документы под рукой' : 'Бронируем билеты и отель, обычно минут 15';
-  const [dialog, setDialog] = useState<'tickets' | 'receipts' | 'support' | 'cancel'>();
+  const [dialog, setDialog] = useState<'tickets' | 'receipts' | 'cancel'>();
   const [dates, setDates] = useState(() => tripRange(trip));
   const [reason, setReason] = useState('');
   const currentDates = tripRange(trip);
@@ -102,8 +140,7 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
           Бронь подорожала на {rub(price.diff)}. Ждём решение Ирины.
         </Notification>}
         <Disclosure title="История заявки" description="Кто, когда и что сделал с заявкой. Записи не редактируются">
-          <ol className="workflow-history">{state.history.filter((event) => eventLabels[event.type]).map((event, index) =>
-            <li key={index}><small>{localClock(event.at)}</small> {eventLabels[event.type]}{event.note ? ' · ' + event.note : ''}</li>)}</ol>
+          <History state={state} />
         </Disclosure>
       </div>
       <aside className="stack">
@@ -142,16 +179,16 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
         {hasDocuments ? <section className="card stack"><p>Всё уже на почте и в «Мои поездки». Посадочные откроются в Wallet без интернета.</p>
           <div className="actions trip-document-actions"><Button small tone="secondary" icon="trip-plane" onClick={() => setDialog('tickets')}>Билеты</Button>
             <Button small tone="secondary" icon="trip-receipt" onClick={() => setDialog('receipts')}>Квитанции</Button>
-            <Button small tone="secondary" icon="trip-support" aria-label="Чат поддержки" onClick={() => setDialog('support')} /></div></section>
-          : <div className="actions"><Button tone="secondary" icon="support" onClick={() => setDialog('support')}>Чат поддержки</Button>
+            <Link className="button secondary small trip-document-chat" to="/thread?dialog=support" aria-label="Чат поддержки"><Icon name="trip-support" /></Link></div></section>
+          : <div className="actions"><ButtonLink to="/thread?dialog=support" icon="support">Чат поддержки</ButtonLink>
             {(pending || approved) && <Button tone="destructive" icon="withdraw" onClick={() => pending ? withdraw() : setDialog('cancel')}>Отозвать</Button>}</div>}
+        <Link className="journey-chat-link" to="/thread">Чат с Ириной</Link>
         {trip.status === 'returned' && <Button onClick={openReview}>Исправить заявку</Button>}
       </aside>
     </div>
-    {dialog && <Modal title={{ tickets: 'Билеты', receipts: 'Квитанции', support: 'Чат поддержки', cancel: 'Отозвать поездку?' }[dialog]} onClose={() => setDialog(undefined)}>
+    {dialog && <Modal title={{ tickets: 'Билеты', receipts: 'Квитанции', cancel: 'Отозвать поездку?' }[dialog]} onClose={() => setDialog(undefined)}>
       {dialog === 'tickets' && <Tickets trip={trip} />}
       {dialog === 'receipts' && <MoneyTotal trip={trip} />}
-      {dialog === 'support' && <><p>Поддержка и тревел-менеджер отвечают круглосуточно</p><ButtonLink to="/thread">Открыть чат</ButtonLink></>}
       {dialog === 'cancel' && <><p>После выкупа сумма возврата зависит от тарифа.</p><Button tone="destructive" onClick={() => { dispatch({ type: 'cancel' }); setDialog(undefined); }}>Отозвать поездку</Button></>}
     </Modal>}
   </main>;
@@ -164,20 +201,23 @@ export function MyTrips({ states, onOpen, onNew }: { states: TripState[]; onOpen
   const [document, setDocument] = useState<(typeof pastTrips)[number]>();
   const groups = ['Активные', 'Черновики', 'Прошедшие'];
   const groupOf = (trip: Trip) => trip.status === 'draft' ? 'Черновики' : ['closed', 'cancelled'].includes(trip.status) ? 'Прошедшие' : 'Активные';
+  const displayedGroups = groups.filter((group) => group === 'Прошедшие' || states.some(({ trip }) => groupOf(trip) === group));
   const demoSpent = 123900;
   return <main className="container"><div className="workflow-card-foot"><div className="screen-title"><h1>Мои поездки</h1><p>Текущие заявки, черновики и отчёты</p></div>
     <Button onClick={onNew}>Новая поездка</Button></div>
     <div className="columns status-columns"><div className="stack">
-      <div className="chips">{['Все', ...groups].map((name) => <Chip key={name} selected={filter === name} onClick={() => setFilter(name)}>{name}</Chip>)}</div>
-      {groups.filter((name) => filter === 'Все' || name === filter).map((group) => <section key={group} className="stack"><h2>{group}</h2>
+      <div className="chips">{['Все', ...displayedGroups].map((name) => <Chip key={name} selected={filter === name} onClick={() => setFilter(name)}>{name}{name !== 'Все' && ' ' + (states.filter(({ trip }) => groupOf(trip) === name).length + (name === 'Прошедшие' ? pastTrips.length : 0))}</Chip>)}</div>
+      {displayedGroups.filter((name) => filter === 'Все' || !displayedGroups.includes(filter) || name === filter).map((group) => <section key={group} className="stack my-trip-list"><h2>{group}</h2>
         {states.filter(({ trip }) => groupOf(trip) === group).map(({ trip }) => <article className="card stack" key={trip.id}>
           <div className="workflow-card-foot"><div className="card-heading"><IconTile name="plane" /><div><h2>{cityOf(trip).name}</h2>
             <small>{tripDates(trip)}, {trip.form.purpose.toLowerCase()}</small></div><Badge tone="info">{tripLabels[trip.status]}</Badge></div><strong>{rub(trip.totals.total)}</strong></div>
+          <TripStepper active={tripProgress[trip.status]} />
           <div className="actions"><Button small tone="secondary" onClick={() => onOpen(trip.id)}>{trip.status === 'draft' ? 'Продолжить' : 'Открыть'}</Button></div></article>)}
         {group === 'Прошедшие' && pastTrips.map((item) => <article className="card stack" key={item.id}>
           <div className="workflow-card-foot"><div className="card-heading"><IconTile name="plane" /><div><h2>{item.city}</h2><small>{item.details}</small></div>
             <Badge tone={item.report === 'pending' && !confirmed ? 'warning' : 'neutral'}>{item.report === 'pending' && !confirmed ? 'Ждёт отчёта' : 'Закрыта'}</Badge>
           </div><strong>{rub(item.total)}</strong></div>
+          <TripStepper active={item.report === 'pending' && !confirmed ? 4 : 5} />
           <div className="workflow-card-foot"><small>{item.report === 'pending' && !confirmed ? 'Собрали отчёт из броней, нужно подтвердить' : 'Отчёт принят'}</small>
             <Button tone="secondary" small onClick={() => item.report === 'pending' && !confirmed ? setReport(true) : setDocument(item)}>
               {item.report === 'pending' && !confirmed ? 'Подтвердить отчёт' : 'Документы'}</Button></div>

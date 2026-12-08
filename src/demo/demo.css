@@ -128,3 +128,8 @@ body { padding-bottom: calc(var(--demo-bar-height) + 48px); }
   .demo-bar:not(.is-finished):not(.is-free) .demo-scenario-chevron { display: none; }
   .demo-bar:not(.is-finished):not(.is-free) .demo-scenario-list { display: block; }
 }
+
+@media (max-width: 767px) {
+  .demo-bar.is-default-entry .demo-count { display: inline; }
+  .demo-bar.is-default-entry .demo-previous { display: none; }
+}

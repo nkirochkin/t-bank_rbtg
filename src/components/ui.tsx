@@ -47,8 +47,8 @@ export function Button({
   </button>;
 }
 
-export function ButtonLink({ to, tone = 'secondary', children }: { to: string; tone?: Tone; children: ReactNode }) {
-  return <Link className={'button ' + tone} to={to}>{children}</Link>;
+export function ButtonLink({ to, tone = 'secondary', icon, children }: { to: string; tone?: Tone; icon?: string; children: ReactNode }) {
+  return <Link className={'button ' + tone} to={to}>{icon && <Icon name={icon} />}{children}</Link>;
 }
 
 type NoticeTone = 'info' | 'warning' | 'success' | 'negative';
@@ -93,7 +93,7 @@ export function IconTile({ name }: { name: string }) {
   return <span className="icon-tile"><Icon name={name} /></span>;
 }
 
-export function Modal({ title, children, onClose, className }: { title: string; children: ReactNode; onClose: () => void; className?: string }) {
+export function Modal({ title, children, onClose, className, footer }: { title: string; children: ReactNode; onClose: () => void; className?: string; footer?: (close: () => void) => ReactNode }) {
   const headingId = useId();
   const { dialog, close } = useDialog(onClose);
 
@@ -101,6 +101,7 @@ export function Modal({ title, children, onClose, className }: { title: string; 
     <div className="modal-body">
       <div className="modal-heading"><h2 id={headingId}>{title}</h2><button className="close" type="button" onClick={close} aria-label="Закрыть">×</button></div>
       {children}
+      {footer?.(close)}
     </div>
   </dialog>;
 }
@@ -116,13 +117,13 @@ export function Checkbox({ checked, onChange, children }: { checked: boolean; on
   </label>;
 }
 
-export function Disclosure({ title, description, icon, children }: {
-  title: string; description: string; icon?: string; children: ReactNode;
+export function Disclosure({ title, description, icon, children, className }: {
+  title: string; description: string; icon?: string; children: ReactNode; className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const reduce = useReducedMotion();
   const id = useId();
-  return <section className="card accordion">
+  return <section className={["card", "accordion", className].filter(Boolean).join(" ")}>
     <button className="accordion-toggle" type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
       {icon && <IconTile name={icon} />}
       <span><strong>{title}</strong><small>{description}</small></span><Icon name="chevron" className="accordion-chevron" />

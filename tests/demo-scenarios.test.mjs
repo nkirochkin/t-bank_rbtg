@@ -49,3 +49,23 @@ test('the demo bar follows manually assembled and submitted trips', () => {
   assert.equal(manualMainStep('/in-trip', replay(scenario, 6).trip, true), 6);
   assert.equal(manualMainStep('/rules', purchasing, true), undefined);
 });
+
+test('developer scenarios lead and untimed links land on the requested step', () => {
+  assert.deepEqual([...new Set(scenarios.map(({ group }) => group))], ['Разработчик', 'Продакт', 'Юрист', 'Бриф']);
+  assert.equal(scenarios[0].id, 'check-prices');
+  assert.equal(readScenario('?scenario=check-prices&step=2').step.ms, undefined);
+  assert.equal(readScenario('?scenario=check-prices&step=3').step.ms, 850);
+});
+
+test('applications share a participant thread and have distinct message identities', () => {
+  const scenario = scenarios.find(({ id }) => id === 'in-limit');
+  const draft = replay(scenario, 3);
+  const submit = scenario.steps[3];
+  const first = runStep(submit, draft);
+  const second = runStep(submit, { ...draft, trip: { ...draft.trip, id: 'another-trip' } });
+  assert.equal(first.trip.threadId, 'anton-irina');
+  assert.equal(second.trip.threadId, first.trip.threadId);
+  assert.notEqual(first.messages[0].id, second.messages[0].id);
+  assert.equal(first.messages[0].at, first.trip.sentAt);
+  assert.match(first.trip.sentAt, /11:32:00/);
+});

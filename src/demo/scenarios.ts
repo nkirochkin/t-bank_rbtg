@@ -41,7 +41,7 @@ const replacementHotel = demoCatalog.hotels.find((hotel) => hotel.id === 'tatars
 const editor = createDemoTrip().trip;
 const priceCheck = scenarioSeeds['check-prices'];
 
-export const scenarios: readonly Scenario[] = [
+const scenarioList: readonly Scenario[] = [
   { id: 'in-limit', group: 'Бриф', title: 'Основной путь', steps: [
     hero, loading, ready, review, waitingAuto,
     { path: '/approvals', label: 'К поездке', hint: 'Ирина согласовала поездку', commands: [begin, book, travel] },
@@ -112,11 +112,21 @@ export const scenarios: readonly Scenario[] = [
   ] },
 ];
 
-export function runStep(step: Step, state?: TripState): TripState | undefined {
-  let next = step.build ? createDemoTrip() : state;
+const groupOrder = ['Разработчик', 'Продакт', 'Юрист', 'Бриф'];
+export const scenarios = groupOrder.flatMap((group) => scenarioList.filter((scenario) => scenario.group === group));
+export const mainScenario = scenarios.find(({ id }) => id === 'in-limit')!;
+
+export function scenarioEventTime(type: Action['type'], previousAt = demoNow) {
+  const planned = type === 'submit' ? '2026-11-28T14:32:00+03:00'
+    : type === 'approve' ? '2026-11-28T14:40:00+03:00' : demoNow;
+  return new Date(Math.max(Date.parse(planned), Date.parse(previousAt) + 60_000)).toISOString();
+}
+
+export function runStep(step: Step, state?: TripState, built?: TripState): TripState | undefined {
+  let next = step.build ? built ?? createDemoTrip() : state;
   if (!next) return next;
   for (const [action, actor = 'anton'] of step.commands ?? []) {
-    const result = applyAction(next, action, { actor, at: demoNow, catalog: catalogForDates(next.trip.form) });
+    const result = applyAction(next, action, { actor, at: scenarioEventTime(action.type, next.history.at(-1)?.at), catalog: catalogForDates(next.trip.form) });
     if (!result.ok && result.code !== 'OPTION_GONE') {
       throw new Error(action.type + ': ' + result.code);
     }
