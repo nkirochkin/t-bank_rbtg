@@ -69,7 +69,9 @@
 .workflow-summary-total > strong { font: 700 28px/36px var(--font-heading); white-space: nowrap; }
 .workflow-summary .workflow-comment { border-top: 0; padding-top: 0; }
 .workflow-summary .limit > div { flex-wrap: wrap; }
-.workflow-summary .limit.over strong { color: #a65200; }
+.workflow-summary .limit.over strong { color: #a16300; }
+.workflow-summary .limit.over progress::-webkit-progress-value { background: #f0ad3b; }
+.workflow-summary .limit.over progress::-moz-progress-bar { background: #f0ad3b; }
 .workflow-summary .limit progress { border-radius: 3px; }
 .workflow-summary .limit progress::-webkit-progress-bar { border-radius: 3px; }
 .workflow-summary .limit progress::-webkit-progress-value { border-radius: 3px; }
@@ -320,14 +322,17 @@ button.hotel-photo > img { display: block; width: 100%; height: 100%; object-fit
 @media (max-width: 420px) { .trip-document-actions > .button { gap: 4px; padding-inline: 4px; font-size: 13px; } }
 
 .workflow-comment { display: grid; gap: 6px; }
+.workflow-comment > div > strong { color: var(--secondary); font-size: 13px; font-weight: 400; }
+.workflow-summary .workflow-comment > p { padding: 12px 14px; border-radius: 12px; background: var(--blue-tint); }
+.review-screen:not(.returned-review) .workflow-comment > p { color: var(--blue); }
 .workflow-comment-edit { padding: 0; border: 0; background: transparent; color: var(--blue); cursor: pointer; }
 .workflow-comment-edit:hover { text-decoration: underline; }
 .workflow-carrier-logo { width: 20px; height: 20px; object-fit: contain; }
 .selection-screen .screen-title h1, .rules-screen .screen-title h1 { font-size: 32px; line-height: 1.15; }
 .selection-screen .card h2 { font-size: 20px; line-height: 28px; }
 .selection-screen .card-heading > strong { font: 500 20px/28px var(--font-heading); }
-.selection-screen .workflow-hotel-price > strong { font: 600 26px/32px var(--font-body); }
-.selection-screen .workflow-hotel-title h2 { font: 600 22px/28px var(--font-body); }
+.workflow-ready-hotel .workflow-hotel-price > strong { font: 600 26px/32px var(--font-body); }
+.workflow-ready-hotel .workflow-hotel-title h2 { font: 600 22px/28px var(--font-body); }
 .selection-screen .card-heading > strong { white-space: nowrap; }
 .selection-screen :is(.workflow-card-foot, .workflow-hotel-title, .workflow-comment) p { font-size: 15px; }
 .rules-screen .card-heading h2 { font-size: 20px; line-height: 1.2; }
@@ -455,7 +460,7 @@ body:has(.workflow-messenger) .demo-bar { bottom: 88px; }
 .live-popover [role=option]:disabled { opacity: .45; cursor: default; }
 .workflow-ticket-stub strong { font: 600 22px/24px var(--font-body); }
 
-.selection-screen .workflow-ready-hotel {
+.workflow-ready-hotel {
   .workflow-gallery {
     grid-template-columns: minmax(0, 1fr) clamp(72px, 17.2%, 115px);
     grid-template-rows: repeat(2, auto);
@@ -532,8 +537,8 @@ body:has(.workflow-messenger) .demo-bar { bottom: 88px; }
 }
 
 @media (max-width: 480px) {
-  .selection-screen .workflow-ready-hotel .workflow-gallery { gap: 8px; }
-  .selection-screen .workflow-ready-hotel .workflow-gallery span {
+  .workflow-ready-hotel .workflow-gallery { gap: 8px; }
+  .workflow-ready-hotel .workflow-gallery span {
     inset: auto auto 4px 4px;
     max-width: calc(100% - 8px);
     padding-inline: 4px;
@@ -546,3 +551,22 @@ body:has(.workflow-messenger) .demo-bar { bottom: 88px; }
 .my-trip-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .my-trip-name .badge { margin-inline-start: 0; }
 .my-trip-foot small { color: var(--secondary); font-size: 14px; line-height: 20px; }
+
+
+.workflow-journey-totals .workflow-summary-total { padding: 16px 0 0; border-top: 1px solid var(--divider); border-bottom: 0; }
+.journey-status-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.journey-status-actions > .button { min-width: 0; padding-inline: 12px; }
+.returned-review .notification-action { display: flex; justify-content: center; flex: 0 0 100%; margin-inline: 0; }
+.banner-pending h2 { max-width: min(62%, 212px); }
+.banner-pending p { max-width: min(49%, 162px); }
+.banner-returned-hotel, .banner-flight-replaced {
+  background-color: #ffda27;
+  background-size: contain;
+  background-position: right center;
+  aspect-ratio: 16 / 9;
+}
+.banner-returned-hotel h2, .banner-flight-replaced h2 { max-width: min(62%, 184px); }
+.banner-returned-hotel p, .banner-flight-replaced p { max-width: min(49%, 164px); }
+@media (max-width: 420px) {
+  .journey-status-actions > .button { padding-inline: 8px; font-size: 14px; }
+}

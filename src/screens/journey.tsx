@@ -7,7 +7,7 @@ import { daysLabel, nightsLabel } from '../data/calendar';
 import { rub } from '../data/trip';
 import { pastTrips } from '../domain/demo-data';
 import type { Trip, TripState } from '../domain/types';
-import { Alternatives, cityOf, localClock, MoneyTotal, ReadyHotel, Tickets, tripDates, tripRange, type Dispatch } from './trips-ui';
+import { Alternatives, cityOf, EmployeeTripTotal, localClock, MoneyTotal, ReadyHotel, Tickets, tripDates, tripRange, type Dispatch } from './trips-ui';
 
 export const tripLabels: Record<Trip['status'], string> = {
   draft: 'Черновик', pending_approval: 'На согласовании', returned: 'Вернула', approved: 'Согласована',
@@ -111,10 +111,10 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
     localClock(flight.departAt) + ' → ' + localClock(flight.arriveAt, cityOf(trip).timeZone);
   const flightCancelled = trip.alternatives && state.history.at(-1)?.type === 'flightCancelled';
   const noHotel = trip.hotel === null;
-  const title = travelling ? 'Вы в поездке' : trip.status === 'cancelled' ? 'Поездка отменена'
+  const title = flightCancelled ? 'Рейс отменили' : travelling ? 'Вы в поездке' : trip.status === 'cancelled' ? 'Поездка отменена'
     : change || pending ? 'На согласовании' : moved ? 'Даты перенесли' : price ? 'Ждём решения Ирины'
       : trip.status === 'purchasing' ? 'Бронируем поездку' : approved && noHotel ? 'Поездка согласована без отеля' : 'Поездка согласована';
-  const caption = change ? 'Пока Ирина не ответила, поездка остаётся прежней'
+  const caption = flightCancelled ? 'Подобрали ближайшие варианты к встрече' : change ? 'Пока Ирина не ответила, поездка остаётся прежней'
     : pending ? 'Обычно отвечают за 3 часа. Напишем, как только будет решение'
     : moved ? 'Новые билеты уже на почте' : price ? 'Цена выросла больше чем на 10%' : travelling
       ? 'Билеты и документы под рукой' : 'Бронируем билеты и отель, обычно минут 15';
@@ -133,7 +133,6 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
           {trip.hotel && <ReadyHotel trip={trip} travelling />}
         </>}
         <JourneyTimeline state={state} />
-        {flightCancelled && <Notification tone="warning" title="Рейс отменили">Подобрали ближайшие варианты к встрече</Notification>}
         {trip.alternatives && !flightCancelled && <Notification tone="warning" title="Отель закончился">Выберите ближайший вариант в лимите</Notification>}
         <Alternatives trip={trip} dispatch={dispatch} />
         {price && <Notification tone="warning" title="Цена изменилась при бронировании">
@@ -154,7 +153,7 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
           </section>
         </> : <div className="journey-crossfade"><AnimatePresence initial={false}>
           <motion.div key={title + caption} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .24 }}>
-          <Banner image={travelling ? 'travel' : moved ? 'changed' : pending || price || change ? 'pending' : 'limit'} title={title} caption={caption} light={pending || Boolean(price || change || moved)} /></motion.div></AnimatePresence></div>}
+          <Banner image={flightCancelled ? 'flight-replaced' : travelling ? 'travel' : moved ? 'changed' : pending || price || change ? 'pending' : 'limit'} title={title} caption={caption} light={pending || Boolean(flightCancelled || price || change || moved)} /></motion.div></AnimatePresence></div>}
         <section className="card stack workflow-journey-totals">
           <h2>{cityOf(trip).name}, {tripDates(trip)}</h2>
           <div className="detail-row"><IconTile name="plane" /><div><strong>Перелёты</strong><small>2 рейса, эконом</small></div>
@@ -170,7 +169,7 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
           </div>
           {trip.pending?.kind === 'approve_add_hotel' && <Notification tone="info" title="Отель на согласовании">{trip.pending.hotel.name}</Notification>}
           <div className="detail-row"><IconTile name="wallet" /><div><strong>Суточные</strong><small>{daysLabel(trip.limits.nights + 1)}</small></div></div>
-          <MoneyTotal trip={proposed ? { ...trip, totals: proposed } : trip} />
+          <EmployeeTripTotal total={(proposed ?? trip.totals).total} />
           <small>{priceChangedAtPurchase ? "Билеты подорожали на " + rub(trip.totals.booking - (trip.previousBooking ?? trip.totals.booking)) + ", в пределах 10%. Доплатили сами." : travelling ? 'Суточные уже на карте. После поездки отчёт соберём из броней сами.' : 'Если цена вырастет до 10%, доплатим сами. Если больше, спросим Ирину.'}</small>
           {approved && noHotel && !trip.pending && <ButtonLink to="/hotels?add=1">Добавить отель</ButtonLink>}
           {trip.status === 'tickets_ready' && <Button onClick={startTrip}>Перейти к поездке</Button>}
@@ -180,7 +179,7 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
           <div className="actions trip-document-actions"><Button small tone="secondary" icon="trip-plane" onClick={() => setDialog('tickets')}>Билеты</Button>
             <Button small tone="secondary" icon="trip-receipt" onClick={() => setDialog('receipts')}>Квитанции</Button>
             <Link className="button secondary small trip-document-chat" to="/thread?dialog=support" aria-label="Чат поддержки"><Icon name="trip-support" /></Link></div></section>
-          : <div className="actions"><ButtonLink to="/thread?dialog=support" icon="support">Чат поддержки</ButtonLink>
+          : <div className="actions journey-status-actions"><ButtonLink to="/thread?dialog=support" icon="support">Чат поддержки</ButtonLink>
             {(pending || approved) && <Button tone="destructive" icon="withdraw" onClick={() => pending ? withdraw() : setDialog('cancel')}>Отозвать</Button>}</div>}
         {trip.status === 'returned' && <Button onClick={openReview}>Исправить заявку</Button>}
       </aside>

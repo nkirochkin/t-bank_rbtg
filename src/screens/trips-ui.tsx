@@ -37,6 +37,10 @@ export function MoneyTotal({ trip }: { trip: Trip }) {
   return <TripTotal booking={rub(trip.totals.booking)} perDiem={rub(trip.totals.perDiem)} total={rub(trip.totals.total)} />;
 }
 
+export function EmployeeTripTotal({ total }: { total: number }) {
+  return <div className="summary-line workflow-summary-total"><span>Поездка</span><strong>{rub(total)}</strong></div>;
+}
+
 export function Ticket({ flight, trip }: { flight: Flight; trip: Trip }) {
   const awayZone = cityOf(trip).timeZone;
   const fromZone = flight.dir === 'out' ? 'Europe/Moscow' : awayZone;
@@ -81,11 +85,11 @@ function CostAside({ trip, primary, returned, onEdit, showPrices }: {
       : showPrices && trip.zone === 'in' ? <Banner image="limit" title="Всё в лимите" caption={trip.hotel === null ? 'Без отеля. Причину Ирина увидит в заявке' : 'Причина не нужна, Ирине хватит одной кнопки'} />
         : null}
     <section className="card workflow-summary">
-      <div className="summary-line workflow-summary-total"><span>Поездка</span><strong>{rub(trip.totals.total)}</strong></div>
+      <EmployeeTripTotal total={trip.totals.total} />
       <TripLimits trip={trip} />
-      <div className="summary-line"><span>Суточные</span><strong>по норме</strong></div>
       {(onEdit || text) && <div className="workflow-comment"><div><strong>Комментарий</strong>
         {onEdit && <button type="button" className="workflow-comment-edit" onClick={onEdit}>{text ? 'Изменить' : 'Добавить'}</button>}</div>{text && <p>{text}</p>}</div>}
+      <div className="summary-line"><span>Суточные</span><strong>по норме</strong></div>
       <div className="summary-line summary-manager"><span>Согласует</span><strong>Ирина Соколова</strong></div>
       {primary}
       {!showPrices && <small>{returned ? 'Кнопка станет активной, когда отель заменён' : 'Пока руководитель не ответил, заявку можно поменять или отозвать'}</small>}
@@ -129,13 +133,13 @@ export function ReadyHotel({ trip, remove, travelling = false }: { trip: Trip; r
   const photos = hotelPhotos(hotel);
   const info = hotelInfo[hotel.id];
   const secondaryPhoto = photos.length > 1 ? 1 : 0;
-  const listing = travelling ? undefined : demoCatalog.hotels.find(({ id }) => id === hotel.id);
-  const tags = !travelling && hotel.id === 'azimut' ? ['Завтрак', 'Wi-Fi', 'Фитнес', 'Поздний выезд'] : info?.tags;
+  const listing = demoCatalog.hotels.find(({ id }) => id === hotel.id);
+  const tags = hotel.id === 'azimut' ? ['Завтрак', 'Wi-Fi', 'Фитнес', 'Поздний выезд'] : info?.tags;
   return <section className="card workflow-ready-hotel">
     {photos.length > 0 && <div className="workflow-gallery">
       <button type="button" className="workflow-gallery-main" aria-label="Открыть фотографии отеля" onClick={() => setPhoto(0)}><img src={photos[0].preview} alt={hotel.name} /></button>
       <button type="button" onClick={() => setPhoto(secondaryPhoto)} aria-label={secondaryPhoto ? "Ещё фото" : "Фото отеля"}><img src={photos[secondaryPhoto].preview} alt="" /><span>{secondaryPhoto ? "+" + (photos.length - 1) + " фото" : "Фото"}</span></button>
-      <button type="button" onClick={() => setMapOpen(true)}><img src="/art/map.jpg" alt="" />{!travelling && <Icon name="pin" className="workflow-hotel-map-pin" />}<span>На карте</span></button>
+      <button type="button" onClick={() => setMapOpen(true)}><img src="/art/map.jpg" alt="" /><Icon name="pin" className="workflow-hotel-map-pin" /><span>На карте</span></button>
     </div>}
     <div className="workflow-hotel-title"><div>
       <h2>{hotel.name}
@@ -153,12 +157,12 @@ export function ReadyHotel({ trip, remove, travelling = false }: { trip: Trip; r
       <Badge tone={trip.totals.overHotel ? 'warning' : 'success'}>{trip.totals.overHotel ? '+' + Math.round(100 * trip.totals.overHotel / trip.limits.hotel) + '% к лимиту' : 'В лимите'}</Badge>
     </div></div>
     <div className="workflow-hotel-foot"><div className="workflow-hotel-facts">
-      {hotel.id === 'azimut' && <small>{!travelling && <Icon name="hotel-clock" />}Заезд с 14:00, выезд до 12:00</small>}
-      {hotel.minutesToOffice && <small>{!travelling && <Icon name="hotel-walk" />}{hotel.minutesToOffice} мин. до офиса</small>}
+      {hotel.id === 'azimut' && <small><Icon name="hotel-clock" />Заезд с 14:00, выезд до 12:00</small>}
+      {hotel.minutesToOffice && <small><Icon name="hotel-walk" />{hotel.minutesToOffice} мин. до офиса</small>}
     </div><div className="actions">
       {remove && <Button tone="secondary" small onClick={remove}>Отель не нужен</Button>}
       {travelling && <Button tone="secondary" small onClick={() => setMapOpen(true)}>Маршрут</Button>}
-      {travelling ? <ButtonLink to="/hotels?change=1">Заменить</ButtonLink> : <Link className="button secondary small" to="/hotels">Заменить</Link>}
+      <Link className="button secondary small" to={travelling ? "/hotels?change=1" : "/hotels"}>Заменить</Link>
     </div></div>
     {mapOpen && <HotelMapDialog hotel={hotel} onClose={() => setMapOpen(false)} />}
     {photo !== undefined && <HotelGallery hotel={hotel} start={photo} reviews={info?.reviews} onClose={() => setPhoto(undefined)} />}
@@ -359,11 +363,11 @@ export function ReviewScreen({ state, dispatch, send, error }: {
   const returned = trip.status === 'returned';
   const [edit, setEdit] = useState(false);
   const editingOther = Boolean(trip.noHotelOther);
-  return <main className="container review-screen">
+  return <main className={"container review-screen" + (returned ? " returned-review" : "")}>
     <TripHeading trip={trip} title={returned ? 'Заявку вернули с комментарием' : 'Проверьте и отправьте'} step={3} crumb="Проверка"
       subtitle={returned ? 'Остальное согласовано, поменять нужно только отель' : undefined} />
     <div className="columns booking-columns"><div className="stack">
-      {returned && <Notification tone="info" title="Ирина вернула заявку" action={<Link to="/hotels?return=1">Заменить отель</Link>}>«{trip.returned?.text}»</Notification>}
+      {returned && <Notification tone="info" title="Ирина вернула заявку" action={<Link className="button secondary small" to="/hotels?return=1">Заменить отель</Link>}>«{trip.returned?.text}»</Notification>}
       <section className="card stack review-itinerary"><h2>Что в поездке</h2><Tickets trip={trip} />
         <div className="card-heading"><IconTile name="hotel" /><div><h2>{trip.hotel?.name ?? 'Без отеля'}</h2>
           <small>{trip.hotel ? nightsLabel(trip.limits.nights) + (trip.hotel.minutesToOffice ? ', ' + trip.hotel.minutesToOffice + ' минут пешком до встречи' : '') : noHotelText(trip)}</small></div>
