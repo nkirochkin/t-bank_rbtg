@@ -1,13 +1,13 @@
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Button, Icon, IconTile, IrinaAvatar, Notification } from '../components/ui';
-import { dateLabel, daysLabel, nightsLabel } from '../data/calendar';
+import { dateLabel, nightsLabel } from '../data/calendar';
 import { rub } from '../data/trip';
 import { demoNow } from '../domain/demo-data';
-import { localDateTime } from '../domain/policy';
+import { calculateCosts, calculateLimits, localDateTime, nightsBetween } from '../domain/policy';
 import type { ChangeRequest, Message, PendingDecision, Trip, TripState } from '../domain/types';
 import { tripLabels } from './journey';
-import { cityOf, localClock, MoneyTotal, noHotelText, tripDates, type Dispatch } from './trips-ui';
+import { cityOf, localClock, MoneyTotal, noHotelText, perDiemCaption, tripDates, type Dispatch } from './trips-ui';
 
 function flightDate(at: string, zone: string) {
   const local = localDateTime(at, zone);
@@ -46,7 +46,7 @@ function RequestCard({ trip, corrected, time, title, subtitle, alert, actions, o
       <div className="thread-costs">
         <CostRow icon="plane" title="Перелёты" caption={(flights.length ? flights.join(' и ') + ', ' : '2 рейса, ') + 'эконом'} amount={trip.totals.flights} />
         <CostRow icon="hotel" title="Отель" caption={trip.hotel ? [trip.hotel.name, nightsLabel(trip.limits.nights), trip.hotel.minutesToOffice && trip.hotel.minutesToOffice + ' минут до офиса'].filter(Boolean).join(', ') : noHotelText(trip) ?? 'Без отеля'} amount={trip.hotel ? trip.totals.hotel : undefined} warning={trip.totals.overHotel > 0} />
-        <CostRow icon="wallet" title="Суточные" caption={daysLabel(trip.limits.nights + 1) + ' по ' + rub(trip.limits.perDiem)} amount={trip.totals.perDiem} />
+        <CostRow icon="wallet" title="Суточные" caption={perDiemCaption(trip)} />
       </div>
       <MoneyTotal trip={trip} />
       {alert ?? (trip.zone === 'in' ? <Notification tone="success" title="Всё в лимите, решение одной кнопкой">
@@ -77,9 +77,9 @@ function ChangeCard({ change, base, actions, time }: { change: ChangeRequest; ba
   const before = { ...base, ...change.before };
   const after = { ...base, ...change.after };
   const dates = change.type === 'dates' || change.type === 'city';
-  const booking = base.totals.booking + change.diff;
-  const flights = (after.flightOut?.price ?? 0) + (after.flightBack?.price ?? 0);
-  const trip = { ...after, totals: { ...base.totals, flights, hotel: booking - flights, booking, total: booking + base.totals.perDiem } };
+  const city = cityOf(after);
+  const limits = calculateLimits(city, nightsBetween(after.form, city, after.flightOut?.arriveAt), after.grade);
+  const trip = { ...after, limits, ...calculateCosts(after, limits) };
   return <RequestCard trip={trip} time={time} title={dates ? 'Антон просит перенести даты' : 'Антон хочет изменить отель'} subtitle={change.reason ?? trip.form.purpose} actions={actions}
     alert={<Notification tone={base.zone === 'in' ? 'success' : 'warning'} title={'Разница ' + (change.diff > 0 ? '+' : '') + rub(change.diff) + (base.zone === 'in' ? ', всё в лимите' : '')}>
       {dates ? 'Пока вы не ответили, действуют прежние даты ' + tripDates(before) : 'Пока вы не ответили, действует прежняя бронь'}

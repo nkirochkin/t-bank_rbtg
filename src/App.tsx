@@ -375,7 +375,7 @@ export function App() {
     if (!result.ok) return;
     const { flightOut, flightBack, limits } = result.state.trip;
     const after: Itinerary = { form, flightOut, flightBack: flightBack && { ...flightBack, price: flightBack.price + dateChangeSurcharge }, hotel: trip.hotel };
-    return { after, totals: calculateCosts(after, limits).totals };
+    return { after, limits, totals: calculateCosts(after, limits).totals };
   }
 
   function requestDates(start: string, end: string, reason: string) {
@@ -417,7 +417,7 @@ export function App() {
     ? guidedDateChange : undefined;
   const journey = selected && <Journey state={selected} dateDraft={dateDraft} dispatch={dispatch} openChange={() => go('/change-dates')}
     openReview={() => go('/returned')} startTrip={startTrip} withdraw={withdraw}
-    editingDates={path === '/change-dates'} dateError={error} requestDates={requestDates} previewDates={(start, end) => quoteDates(start, end)?.totals} />;
+    editingDates={path === '/change-dates'} dateError={error} requestDates={requestDates} previewDates={quoteDates} />;
   function thread(managerRole: boolean, cabinet = false) {
     return <Thread key={String(managerRole)} inbox={demo.trips.filter((item) => item.messages.length > 0)}
       manager={managerRole} cabinet={cabinet} dialog={params.get('dialog') === 'support' ? 'support' : 'irina'}
@@ -463,7 +463,7 @@ export function App() {
     <Routes location={canonical ?? router}>
       <Route path="/" element={<SearchHero fields={demo.fields} onChange={(fields: SearchFields) => commit((value) => ({ ...value, fields }))} error={error} leaving={leaving} onSubmit={start} />} />
       <Route path="/loading" element={trip ? <LoadingScreen trip={trip} onDone={doneLoading} guided={Boolean(guide)} /> : guarded} />
-      <Route path="/trip" element={trip ? inactive ? <Selection key={guideKey || trip.id} trip={trip} guided={guide?.step} onGuideAdvance={() => advance()} dispatch={dispatch} openReview={openReview} checkPrice={refreshOptions} phase={demo.priceStage} /> : <Navigate to="/status" replace /> : guarded} />
+      <Route path="/trip" element={selected ? inactive ? <Selection key={guideKey || selected.trip.id} state={selected} guided={guide?.step} onGuideAdvance={() => advance()} dispatch={dispatch} openReview={openReview} checkPrice={refreshOptions} phase={demo.priceStage} /> : <Navigate to="/status" replace /> : guarded} />
       <Route path="/hotels" element={trip ? <HotelsScreen trip={trip} choose={choose} changeError={error} over={params.has('over')} mapOpen={params.has('map')} mapOnly={params.has('map') && !inactive} mode={params.has('change') ? 'change' : params.has('add') ? 'add' : 'select'}
         remove={() => { if (dispatch({ type: 'requestChange', changeType: 'hotel_remove', after: { ...trip, hotel: null } }).ok) go('/status'); }} /> : guarded} />
       <Route path="/review" element={trip ? inactive ? review : <Navigate to="/status" replace /> : guarded} />

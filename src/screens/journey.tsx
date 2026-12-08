@@ -3,11 +3,11 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { Badge, Banner, Breadcrumbs, Button, ButtonLink, Chip, Disclosure, Icon, IconTile, IrinaAvatar, Modal, Notification } from '../components/ui';
 import { DatePicker } from '../components/DatePicker';
-import { daysLabel, nightsLabel } from '../data/calendar';
+import { nightsLabel } from '../data/calendar';
 import { rub } from '../data/trip';
 import { dateChangeFee, pastTrips } from '../domain/demo-data';
 import type { Itinerary, Trip, TripState } from '../domain/types';
-import { Alternatives, cityOf, EmployeeTripTotal, localClock, MoneyTotal, ReadyHotel, Tickets, tripDates, tripRange, type Dispatch } from './trips-ui';
+import { Alternatives, cityOf, EmployeeTripTotal, localClock, MoneyTotal, perDiemCaption, ReadyHotel, Tickets, tripDates, tripRange, type Dispatch } from './trips-ui';
 
 export const tripLabels: Record<Trip['status'], string> = {
   draft: 'Черновик', pending_approval: 'На согласовании', returned: 'Вернула', approved: 'Согласована',
@@ -92,7 +92,7 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
   startTrip: () => void; withdraw: () => void; editingDates: boolean;
   dateDraft?: { after: Itinerary; reason?: string }; dateError?: string;
   requestDates: (start: string, end: string, reason: string) => void;
-  previewDates: (start: string, end: string) => Trip['totals'] | undefined;
+  previewDates: (start: string, end: string) => Pick<Trip, 'limits' | 'totals'> | undefined;
 }) {
   const { trip } = state;
   const pending = trip.status === 'pending_approval';
@@ -174,8 +174,8 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
               : <Link className="close" to="/change-hotel" aria-label="Изменить отель"><Icon name="edit" /></Link>)}
           </div>
           {trip.pending?.kind === 'approve_add_hotel' && <Notification tone="info" title="Отель на согласовании">{trip.pending.hotel.name}</Notification>}
-          <div className="detail-row"><IconTile name="wallet" /><div><strong>Суточные</strong><small>{daysLabel(trip.limits.nights + 1)}</small></div></div>
-          <EmployeeTripTotal total={(proposed ?? trip.totals).total} />
+          <div className="detail-row"><IconTile name="wallet" /><div><strong>Суточные</strong><small>{perDiemCaption(proposed ?? trip)}</small></div></div>
+          <EmployeeTripTotal total={(proposed ?? trip).totals.total} />
           {editingDates ? <>
             <small>{proposed && <>Было {rub(trip.totals.total)}, обмен билетов {rub(dateChangeFee)} уже в сумме. </>}
               Пока Ирина не ответила, едете {tripDates(trip)}. Заявка и решение попадут в историю заявки.</small>
