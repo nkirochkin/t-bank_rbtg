@@ -542,3 +542,8 @@ body:has(.workflow-messenger) .demo-bar { bottom: 88px; }
     white-space: nowrap;
   }
 }
+
+/* My trips card, as in Figma 14: status next to the city, hint left and action right */
+.my-trip-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.my-trip-name .badge { margin-inline-start: 0; }
+.my-trip-foot small { color: var(--secondary); font-size: 14px; line-height: 20px; }
