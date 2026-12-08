@@ -92,8 +92,6 @@
 .workflow-summary .workflow-comment { border-top: 0; padding-top: 0; }
 .workflow-summary .limit > div { flex-wrap: wrap; }
 .workflow-summary .limit.over strong { color: #a16300; }
-.workflow-summary .limit.over progress::-webkit-progress-value { background: #f0ad3b; }
-.workflow-summary .limit.over progress::-moz-progress-bar { background: #f0ad3b; }
 .workflow-summary .limit progress { border-radius: 3px; }
 .workflow-summary .limit progress::-webkit-progress-bar { border-radius: 3px; }
 .workflow-summary .limit progress::-webkit-progress-value { border-radius: 3px; }
@@ -141,6 +139,7 @@
 .no-hotel-reasons .chip:nth-child(2) { width: min(100%, 261px); }
 .no-hotel-reasons .chip:nth-child(3) { width: min(100%, 73px); }
 .no-hotel-reasons .chip[aria-pressed="false"] { background-color: #f4f6fa; color: #333; }
+.hotel-filters .chip[aria-pressed="false"] { background-color: var(--surface); color: var(--text); }
 .my-trip-filters .chip { border-radius: 16px; }
 .my-trip-filters .chip[aria-pressed="false"] { background-color: #fff; }
 .workflow-journey-totals .detail-row > .close { margin-left: auto; }
