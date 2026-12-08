@@ -1,106 +1,174 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 
-const browser = await chromium.launch();
-try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
-  const errors = [];
-  page.setDefaultTimeout(12000);
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('response', (response) => {
-    if (response.status() >= 400 && response.url().startsWith('http://127.0.0.1:4173/')) errors.push(response.status() + ' ' + response.url());
-  });
+const browser = await chromium.launch(process.env.TBANK_SINGLE_PROCESS ? { args: ['--single-process', '--no-zygote'] } : {});
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+const root = 'http://127.0.0.1:4173';
+const errors = [];
+page.setDefaultTimeout(10000);
+page.on('pageerror', (error) => errors.push(error.message));
+page.on('response', (response) => {
+  if (response.status() >= 400 && response.url().startsWith(root)) errors.push(response.status() + ' ' + response.url());
+});
 
-  await page.goto('http://127.0.0.1:4173/');
-  await page.getByRole('heading', { name: 'Куда поедем?' }).waitFor();
-  await page.getByRole('button', { name: 'Конференция' }).click();
-  await page.getByRole('button', { name: 'Собрать поездку' }).click();
-  await page.getByRole('heading', { name: 'Поездка в Казань собрана' }).waitFor();
-  await page.getByRole('checkbox', { name: 'Ознакомлен с условиями командировки' }).check();
-  await page.getByRole('button', { name: 'Отправить на согласование' }).click();
-  await page.getByRole('heading', { name: 'Проверьте и отправьте' }).waitFor();
-  await page.getByRole('button', { name: 'Отправить на согласование' }).click();
-  await page.getByRole('link', { name: 'Ирина' }).click();
-  await page.getByRole('heading', { name: 'Поездка Антона в Казань' }).waitFor();
-  await page.getByText('Конференция', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Согласовать поездку', exact: true }).click();
-  await page.getByRole('link', { name: 'Антон' }).click();
-  await page.getByRole('heading', { name: 'Поездка согласована', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Изменить даты поездки' }).click();
-  await page.getByRole('button', { name: 'Отправить запрос' }).click();
-  await page.getByRole('link', { name: 'Ирина' }).click();
-  await page.getByRole('button', { name: 'Согласовать перенос' }).click();
-  await page.getByRole('link', { name: 'Антон' }).click();
-  await page.getByRole('heading', { name: 'Даты перенесли', exact: true }).waitFor();
-  assert.match(await page.locator('.itinerary-total').innerText(), /27\s000\s₽/u);
-  await page.getByRole('link', { name: 'Мои поездки' }).click();
-  await page.getByRole('heading', { name: 'Санкт-Петербург' }).waitFor();
-  await page.getByText('3–5 декабря, конференция', { exact: true }).waitFor();
-  await page.reload();
-  await page.getByText('3–5 декабря, конференция', { exact: true }).waitFor();
-  await page.getByRole('link', { name: 'Правила', exact: true }).click();
-  await page.getByRole('heading', { name: 'Правила поездок' }).waitFor();
-  assert.equal(await page.getByRole('table').count(), 2);
+const heading = (name) => page.getByRole('heading', { name, exact: true });
+const button = (name) => page.getByRole('button', { name, exact: true });
+const link = (name) => page.getByRole('link', { name, exact: true });
+const go = (path) => page.goto(root + path);
 
-  await page.getByRole('link', { name: 'Новая поездка', exact: true }).click();
-  assert.equal(await page.locator('.hero-flight').count(), 0);
+async function start(scenario) {
+  await go('/');
+  await page.evaluate(() => sessionStorage.clear());
+  await go(scenario ? '/?scenario=' + scenario : '/');
+  if (!scenario) {
+    await page.getByRole('combobox', { name: 'Куда' }).fill('Каз');
+    await page.getByRole('option', { name: /Казань/ }).click();
+    await button('2 декабря 2026 г.').click();
+    await button('11:00').click();
+    await heading('Казань, 2 декабря, к 11:00').waitFor();
+  }
+  await button('Собрать поездку').click();
+  await heading('Собираем поездку').waitFor();
+  await heading('Поездка в Казань собрана').waitFor();
+}
+
+async function submit() {
+  await button('Отправить на согласование').click();
+  await heading('Проверьте и отправьте').waitFor();
+  await button('Отправить на согласование').click();
+  await heading('На согласовании').waitFor();
+}
+async function approve() {
+  await button('Ответить за Ирину').first().click();
+  await button('Согласовать').click();
+  await page.getByText('Поездка согласована', { exact: true }).waitFor();
+  await go('/status');
+}
+async function editAndApproveDates() {
+  await button('Изменить даты поездки').click();
   await page.getByRole('button', { name: /^Даты / }).click();
-  await page.getByRole('button', { name: '6 декабря 2026 г.', exact: true }).click();
-  await page.getByRole('button', { name: '9 декабря 2026 г.', exact: true }).click();
-  await page.getByRole('button', { name: 'Подтвердить даты' }).click();
-  await page.getByRole('button', { name: 'Собрать поездку' }).click();
-  await page.getByRole('heading', { name: 'Поездка в Казань собрана' }).waitFor();
-  await page.getByText('6–9 декабря, встреча с командой', { exact: true }).waitFor();
-  assert.match(await page.locator('.summary-price').innerText(), /30\s700\s₽/u);
-  const terms = page.getByRole('button', { name: /^Условия командировки/ });
-  await terms.click();
-  assert.equal(await terms.getAttribute('aria-expanded'), 'true');
-  await terms.click();
-  assert.equal(await terms.getAttribute('aria-expanded'), 'false');
-  assert.equal(await page.locator('.ticket').count(), 2);
-  assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'), '/favicon.svg');
-  await page.getByRole('link', { name: 'Заменить', exact: true }).click();
-  await page.getByRole('heading', { name: 'Выберите отель' }).waitFor();
-  const map = page.getByRole('region', { name: 'Карта отелей рядом с офисом' });
-  await map.getByText('Пунктир: 10 мин от офиса', { exact: true }).waitFor();
-  const outline = map.locator('.walking-zone');
-  const originalOutline = await outline.getAttribute('d');
-  assert.ok(originalOutline.length > 30);
-  await map.getByRole('button', { name: 'Приблизить карту' }).click();
-  await page.waitForFunction((initial) => document.querySelector('.walking-zone')?.getAttribute('d') !== initial, originalOutline);
-  await map.getByRole('button', { name: 'Вернуться к отелям' }).click();
-  const originalRoute = await map.locator('.walking-route').getAttribute('d');
-  await map.getByRole('button', { name: /^Татарстан, 3/ }).click();
-  assert.equal(await map.getByRole('button', { name: /^Татарстан, 3/ }).getAttribute('aria-pressed'), 'true');
-  assert.notEqual(await map.locator('.walking-route').getAttribute('d'), originalRoute);
-  assert.match(page.url(), /\/hotels$/u);
-  const hotel = page.locator('.hotel-selected').filter({ hasText: 'Татарстан' });
-  await hotel.waitFor();
-  await hotel.getByRole('button', { name: 'Выбрать', exact: true }).click();
-  await page.getByRole('heading', { name: 'Поездка в Казань собрана' }).waitFor();
-  await page.getByRole('checkbox', { name: 'Ознакомлен с условиями командировки' }).check();
-  await page.getByRole('button', { name: 'Отправить на согласование' }).click();
-  await page.getByRole('heading', { name: 'Проверьте и отправьте' }).waitFor();
-  await page.getByRole('button', { name: 'Отправить на согласование' }).click();
-  await page.getByRole('heading', { name: 'На согласовании' }).waitFor();
-  await page.getByRole('heading', { name: 'Вы в поездке' }).waitFor({ timeout: 8000 });
-  assert.match(page.url(), /\/in-trip$/u);
-  assert.equal(await page.getByText('№ К-2412').count(), 0);
-  await page.getByRole('button', { name: 'Билеты', exact: true }).click();
+  await button('3 декабря 2026 г.').click();
+  await button('5 декабря 2026 г.').click();
+  await button('Подтвердить даты').click();
+  await page.getByLabel('Причина для руководителя').fill('Встречу перенесли на четверг');
+  await button('Отправить заявку').click();
+  await heading('На согласовании').waitFor();
+  assert.match(await page.locator('.workflow-journey-totals').innerText(), /25\s200\s₽/u);
+  await button('Ответить за Ирину').click();
+  await button('Согласовать перенос').click();
+  await go('/status');
+  await heading('Даты перенесли').waitFor();
+  assert.match(await page.locator('.workflow-journey-totals').innerText(), /27\s000\s₽/u);
+}
+
+try {
+  await start();
+  assert.match(await page.locator('.workflow-summary').innerText(), /23\s100\s₽/u);
+  assert.equal(await page.getByRole('checkbox').count(), 0);
+  await submit();
+  await approve();
+  await editAndApproveDates();
+  await button('Перейти к поездке').click();
+  await heading('Вы в поездке').waitFor();
+  await button('Билеты').click();
   await page.getByRole('dialog', { name: 'Билеты' }).waitFor();
-  assert.equal(await page.locator('dialog .ticket').count(), 2);
   await page.keyboard.press('Escape');
-  for (const width of [320, 390, 768, 1024, 1440]) {
+  await link('Мои поездки').click();
+  await heading('Мои поездки').waitFor();
+  await page.getByText('3–5 декабря, встреча с командой', { exact: true }).waitFor();
+
+  await start('returned');
+  await submit();
+  await button('Ответить за Ирину').click();
+  await button('Вернуть с комментарием').click();
+  await page.getByRole('textbox', { name: 'Комментарий к возврату' }).fill('Возьми Azimut Бауман, остальное ок');
+  await button('Вернуть заявку').click();
+  await go('/status');
+  await heading('Заявку вернули с комментарием').waitFor();
+  await page.waitForFunction(() => [...document.querySelectorAll('button')].some((item) => item.textContent === 'Отправить снова' && item.disabled));
+  await link('Заменить отель').click();
+  await page.locator('.hotel-card').filter({ hasText: 'Azimut' }).getByRole('button', { name: 'Выбрать', exact: true }).click();
+  await button('Отправить снова').click();
+  await heading('На согласовании').waitFor();
+
+  await start('no-hotel');
+  await button('Отель не нужен').click();
+  assert.equal(await page.getByText('Выберите причину, чтобы отправить заявку').count(), 0);
+  await button('Отправить на согласование').click();
+  await page.getByRole('alert').getByText('Выберите причину, чтобы отправить заявку').waitFor();
+  await button('Другое').click();
+  await page.getByLabel('Причина', { exact: true }).fill('Остановлюсь у коллеги');
+  await button('Сохранить причину').click();
+  await submit();
+  await button('Ответить за Ирину').click();
+  await page.locator('.workflow-request').getByText('Остановлюсь у коллеги', { exact: true }).waitFor();
+  assert.match(await page.locator('.workflow-request').innerText(), /15\s600\s₽/u);
+  await button('Согласовать').click();
+  await go('/status');
+  await link('Добавить отель').click();
+  await page.locator('.hotel-card').filter({ hasText: 'Azimut' }).getByRole('button', { name: 'Выбрать', exact: true }).click();
+  await button('Отправить заявку Ирине').click();
+  await page.getByText('Отель на согласовании', { exact: true }).waitFor();
+  await go('/manager');
+  await button('Согласовать отель').click();
+  await go('/status');
+  await page.getByText(/Azimut Бауман/).waitFor();
+
+  await start('check-prices');
+  await button('Отправить на согласование').click();
+  await page.getByText('Проверяем цены и места…', { exact: true }).waitFor();
+  await page.getByText('Цена изменилась', { exact: true }).waitFor();
+  await button('Проверить и отправить').click();
+  await page.getByText('Рейс закончился', { exact: true }).waitFor();
+  await button('Взять').click();
+  await submit();
+
+  await start('approve-price-diff');
+  await submit();
+  await approve();
+  await page.getByText('Цена изменилась при бронировании', { exact: true }).waitFor();
+  await go('/manager');
+  await button('Согласовать доплату').click();
+  await go('/status');
+  await button('Перейти к поездке').waitFor();
+
+  await start('booking-changed');
+  await submit();
+  await approve();
+  await page.getByText('В Azimut Бауман закончились номера', { exact: true }).waitFor();
+  await button('Забронировать').click();
+  await button('Перейти к поездке').waitFor();
+
+  await start('flight-cancelled');
+  await submit();
+  await approve();
+  await page.getByText('Рейс отменили', { exact: true }).waitFor();
+  await button('Взять').click();
+
+  await start('replace-hotel');
+  await submit();
+  await approve();
+  await link('Изменить отель').click();
+  await page.locator('.hotel-card').filter({ hasText: 'Татарстан' }).getByRole('button', { name: 'Выбрать', exact: true }).click();
+  await button('Отправить заявку Ирине').click();
+  await heading('На согласовании').waitFor();
+  await page.locator('.workflow-journey-totals').getByText(/Azimut Бауман/).waitFor();
+  await button('Ответить за Ирину').click();
+  await button('Согласовать изменение').click();
+  await go('/status');
+  await page.locator('.workflow-journey-totals').getByText(/Татарстан/).waitFor();
+
+  for (const width of [1440, 1024, 768, 375]) {
     await page.setViewportSize({ width, height: 820 });
-    for (const path of ['/', '/trip', '/review', '/hotels', '/in-trip', '/trips', '/rules']) {
-      await page.goto('http://127.0.0.1:4173' + path);
+    for (const path of ['/', '/status', '/manager', '/trips', '/rules']) {
+      await go(path);
       await page.locator('main').waitFor();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(overflow <= 1, path + ' overflows by ' + overflow + ' px at ' + width + ' px');
     }
   }
   assert.deepEqual(errors, []);
-  console.log('Employee, manager, approval and date-change screens verified.');
+  console.log('Search, approval, returned trip, no hotel, pricing, availability and date changes verified.');
 } finally {
   await browser.close();
 }

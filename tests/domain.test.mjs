@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { calculateCosts, calculateLimits, classify, flightWindows, priceNeedsApproval } from '../src/domain/policy.ts';
-import { azimut, createDemoTrip, defaultForm, demoCatalog, demoNow, pastTrips, scenarioSeeds } from '../src/domain/demo-data.ts';
+import { azimut, catalogForDates, createDemoTrip, defaultForm, demoCatalog, demoNow, pastTrips, scenarioSeeds } from '../src/domain/demo-data.ts';
 import { applyAction, buildTrip, canResubmit } from '../src/domain/trip.ts';
 import { loadVersioned, storeVersioned } from '../src/domain/store.ts';
 
@@ -161,8 +161,7 @@ test('unversioned, malformed and stale stores resolve to an empty demo', () => {
   assert.equal(loadVersioned(storage, 'demo', 3, isState), undefined);
 });
 
-test('Monday search also offers a Sunday departure with an extra hotel night', async () => {
-  const { catalogForDates } = await import('../src/domain/demo-data.ts');
+test('Monday search also offers a Sunday departure with an extra hotel night', () => {
   const form = {
     ...defaultForm, meetingAt: '2026-12-07T11:00:00+03:00', backAt: '2026-12-09T20:00:00+03:00',
   };
@@ -191,4 +190,18 @@ test('a cheaper hotel that loses breakfast still requires a decision', () => {
   assert.equal(waiting.trip.pending.kind, 'approve_change');
   const decided = act(waiting, { type: 'approveChange' }, 'irina');
   assert.equal(decided.trip.hotel.id, 'tatarstan');
+});
+
+test('approving a supplier quote changes only prices on the selected itinerary', () => {
+  const form = { ...defaultForm, meetingAt: '2026-12-03T11:00:00+03:00', backAt: '2026-12-05T20:00:00+03:00' };
+  const built = buildTrip(form, { id: 'later', grade: 'specialist', at: demoNow, catalog: catalogForDates(form) });
+  assert.equal(built.ok, true);
+  const selected = built.state.trip.flightOut;
+  const purchase = act(approve(submit(built.state)), { type: 'beginPurchase' }, 'bot');
+  const representativeFlight = demoCatalog.flights.find((flight) => flight.dir === 'out');
+  const pending = act(purchase, { type: 'completePurchase', quote: { flightOut: { ...representativeFlight, price: 9999 } } }, 'bot');
+  const final = act(pending, { type: 'approvePriceDiff' }, 'irina');
+  assert.equal(final.trip.flightOut.id, selected.id);
+  assert.equal(final.trip.flightOut.departAt, selected.departAt);
+  assert.equal(final.trip.flightOut.price, 9999);
 });

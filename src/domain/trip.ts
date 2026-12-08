@@ -18,7 +18,7 @@ export type Action =
   | { type: 'declineChange'; text: string }
   | { type: 'pickAlternative'; index: number }
   | { type: 'flightCancelled'; alternatives: readonly Itinerary[] }
-  | { type: 'updateBookingPrice'; quote: Quote }
+  | { type: 'updateBookingPrice' | 'recheckQuote'; quote: Quote }
   | { type: 'requestChange'; changeType: ChangeType; after: Itinerary; reason?: string }
   | { type: 'addHotelAfterApproval'; hotelId: string; reason?: string };
 
@@ -43,6 +43,19 @@ function equivalentHotel(current: Hotel, replacement: Hotel) {
     && (replacement.stars ?? 0) >= (current.stars ?? 0)
     && (!current.breakfast || replacement.breakfast)
     && (replacement.minutesToOffice ?? Infinity) <= (current.minutesToOffice ?? Infinity);
+}
+
+function sameFlightTimes(a?: Flight, b?: Flight) {
+  return Boolean(a && b && Date.parse(a.departAt) === Date.parse(b.departAt) && Date.parse(a.arriveAt) === Date.parse(b.arriveAt));
+}
+
+function withQuote(trip: Trip, quote?: Quote): Itinerary {
+  return {
+    form: trip.form,
+    flightOut: quote?.flightOut && trip.flightOut ? { ...trip.flightOut, price: quote.flightOut.price } : trip.flightOut,
+    flightBack: quote?.flightBack && trip.flightBack ? { ...trip.flightBack, price: quote.flightBack.price } : trip.flightBack,
+    hotel: quote?.hotel && trip.hotel ? { ...trip.hotel, pricePerNight: quote.hotel.pricePerNight } : trip.hotel,
+  };
 }
 
 function priceTrip(trip: Trip, options: Itinerary, catalog: Catalog): Trip {
@@ -158,6 +171,11 @@ export function applyAction(state: TripState, action: Action, context: Context):
       if (text.length > 500) return fail('TEXT_TOO_LONG');
       return action.type === 'setComment' ? ok({ ...trip, comment: text }) : ok({ ...trip, overLimitReason: text });
     }
+    case 'recheckQuote': {
+      if (!owner || !editable(trip)) return fail('FORBIDDEN');
+      const updated = update(withQuote(trip, action.quote));
+      return ok({ ...updated, previousBooking: trip.totals.booking });
+    }
     case 'submit':
     case 'resubmit': {
       if (!owner || !editable(trip)) return fail('FORBIDDEN');
@@ -169,7 +187,7 @@ export function applyAction(state: TripState, action: Action, context: Context):
         const next = ok({ ...trip, alternatives: availableAlternatives(action.alternatives) }, notice('system_warning'));
         return { ok: false, state: next.state, code: 'OPTION_GONE' };
       }
-      const updated = update({ ...trip, ...action.quote });
+      const updated = update(withQuote(trip, action.quote));
       const newError = submissionError(updated);
       const changed = updated.totals.booking !== trip.totals.booking;
       const priced = changed ? { ...updated, previousBooking: trip.totals.booking } : updated;
@@ -204,12 +222,12 @@ export function applyAction(state: TripState, action: Action, context: Context):
       if (action.alternatives) {
         const options = availableAlternatives(action.alternatives);
         const equivalent = options.find((option) => update(option).totals.booking <= trip.totals.booking
-          && option.flightOut?.departAt === trip.flightOut?.departAt && option.flightOut?.arriveAt === trip.flightOut?.arriveAt
-          && option.flightBack?.departAt === trip.flightBack?.departAt && option.flightBack?.arriveAt === trip.flightBack?.arriveAt);
+          && sameFlightTimes(option.flightOut, trip.flightOut) && sameFlightTimes(option.flightBack, trip.flightBack)
+          && (trip.hotel && option.hotel ? equivalentHotel(trip.hotel, option.hotel) : trip.hotel === option.hotel));
         if (!equivalent) return ok({ ...trip, alternatives: options }, notice('system_warning'));
         return ok({ ...update(equivalent), status: 'tickets_ready', alternatives: undefined }, notice());
       }
-      const updated = update({ ...trip, ...action.quote });
+      const updated = update(withQuote(trip, action.quote));
       const total = updated.totals.booking;
       if (priceNeedsApproval(total, trip.fixedPrice) && action.quote) {
         const pending = { kind: 'approve_price_diff' as const, diff: total - trip.fixedPrice, newTotal: total, quote: action.quote };
@@ -228,7 +246,7 @@ export function applyAction(state: TripState, action: Action, context: Context):
           { from: actor, kind: 'system_warning', text: action.text?.trim() });
       }
       return ok({
-        ...update({ ...trip, ...trip.pending.quote }), pending: undefined, fixedPrice: trip.pending.newTotal,
+        ...update(withQuote(trip, trip.pending.quote)), pending: undefined, fixedPrice: trip.pending.newTotal,
         previousBooking: trip.totals.booking, status: trip.status === 'purchasing' ? 'tickets_ready' : trip.status,
       }, notice('system_success'));
     case 'flightCancelled':
@@ -236,7 +254,7 @@ export function applyAction(state: TripState, action: Action, context: Context):
       return ok({ ...trip, alternatives: availableAlternatives(action.alternatives) }, notice('system_warning'));
     case 'updateBookingPrice': {
       if (!service || !activeChange(trip) || trip.fixedPrice === undefined) return fail('FORBIDDEN');
-      const updated = update({ ...trip, ...action.quote });
+      const updated = update(withQuote(trip, action.quote));
       const total = updated.totals.booking;
       if (priceNeedsApproval(total, trip.fixedPrice)) {
         const pending = { kind: 'approve_price_diff' as const, diff: total - trip.fixedPrice, newTotal: total, quote: action.quote };
