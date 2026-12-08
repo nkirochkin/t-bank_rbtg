@@ -14,7 +14,7 @@ import { Thread } from './screens/thread';
 import { cityOf, HotelsScreen, ReviewScreen, Selection, tripRange } from './screens/trips-ui';
 
 import { DemoBar } from './demo/DemoBar';
-import { mainScenario, manualMainStep, readScenario, replay, runStep, scenarios, scenarioEventTime, stepUrl } from './demo/scenarios';
+import { demoManagerDecision, mainScenario, managerDecisionHint, manualMainStep, readScenario, replay, runStep, scenarios, scenarioEventTime, stepUrl } from './demo/scenarios';
 
 type PriceStage = 'checking' | 'updated' | 'replacement' | 'resolved';
 type Demo = { fields: SearchFields; trips: TripState[]; id: string | null; fixture: string; priceStage?: PriceStage };
@@ -67,6 +67,7 @@ export function App() {
   const [storedDemo, setDemo] = useState(initialState);
   const ref = useRef(storedDemo);
   const timers = useRef<number[]>([]);
+  const guidedTimer = useRef<number | undefined>(undefined);
   const reduce = useReducedMotion();
   const router = useLocation();
   const navigate = useNavigate();
@@ -89,6 +90,8 @@ export function App() {
     : storedDemo;
   const selected = demo.trips.find((state) => state.trip.id === demo.id);
   const trip = selected?.trip;
+  const manualDecision = guideKey ? undefined : demoManagerDecision(trip, demo.fixture === 'returned'
+    && !selected?.history.some((event) => event.type === 'return'));
   const path = canonical ? canonical.split('?')[0] : router.pathname;
   const navigationType = useNavigationType();
   const params = new URLSearchParams(canonical ? canonical.split('?')[1] : router.search);
@@ -150,6 +153,7 @@ export function App() {
 
   const jump = useCallback((scenario: Guide['scenario'], index: number, current?: Demo) => {
     if (index < 0 || index >= scenario.steps.length) return;
+    window.clearTimeout(guidedTimer.current);
     guideOverride.current = current ? {
       key: scenario.id + ':' + index,
       state: { ...current, priceStage: scenario.steps[index].priceStage },
@@ -157,16 +161,18 @@ export function App() {
     navigate(stepUrl(scenario, index));
   }, [navigate]);
 
-  const advance = useCallback((built?: TripState) => {
+  const advance = useCallback((built?: TripState, elapsed = false) => {
     const target = guided.current;
     if (!target) { jump(scenarios[0], 0); return; }
     const current = ref.current;
     const trip = current.trips.find((item) => item.trip.id === current.id);
     try {
-      const updated = runStep(target.step, trip, built);
+      const autoAnswer = elapsed && target.step.waitForManager;
+      const decisionStep = autoAnswer ? target.scenario.steps[target.index + 1] : target.step;
+      const updated = runStep(decisionStep, trip, built);
       const next = updated ? { ...current, id: updated.trip.id, trips: current.trips.some(({ trip }) => trip.id === updated.trip.id) ? current.trips.map((item) => item.trip.id === updated.trip.id ? updated : item) : [...current.trips, updated] } : current;
       const skipReplacement = target.step.priceStage === 'updated' && !updated?.trip.alternatives?.length;
-      jump(target.scenario, target.index + (skipReplacement ? 2 : 1), next);
+      jump(target.scenario, target.index + (autoAnswer || skipReplacement ? 2 : 1), next);
     } catch {
       jump(target.scenario, target.index + 1);
     }
@@ -175,7 +181,8 @@ export function App() {
   useEffect(() => {
     const target = guided.current;
     if (!target?.step.ms || router.pathname + router.search !== canonical) return;
-    const timer = window.setTimeout(() => advance(), target.step.ms);
+    const timer = window.setTimeout(() => advance(undefined, true), target.step.ms);
+    guidedTimer.current = timer;
     return () => window.clearTimeout(timer);
   }, [guideKey, canonical, router.pathname, router.search, advance]);
 
@@ -194,19 +201,19 @@ export function App() {
       transitionByAction.current = true;
       jump(target.scenario, target.index + 1, ref.current);
       queueMicrotask(() => { transitionByAction.current = false; });
+    } else if (target?.step.ms && result.ok && tripId === before.id && state.trip.pending && !result.state.trip.pending) {
+      // A manual answer different from the scenario resolves the request and hands off to the live state.
+      window.clearTimeout(guidedTimer.current);
+      navigate(result.state.trip.status === 'returned' ? '/returned' : '/status');
     }
     return result;
-  }, [commit, jump]);
+  }, [commit, jump, navigate]);
 
   function go(to: string, replace = false) {
     if (transitionByAction.current) return;
     const target = guided.current;
     if (target) {
       const next = target.scenario.steps[target.index + 1];
-      if (target.step.path === '/status' && next?.path === to && target.step.ms) {
-        jump(target.scenario, target.index + 1, ref.current);
-        return;
-      }
       if (!target.step.commands?.length && next?.path === to) {
         jump(target.scenario, target.index + 1, ref.current);
         return;
@@ -245,10 +252,10 @@ export function App() {
   }, [chat, manager, router.search, demo.trips, dispatch]);
 
   useEffect(() => {
-    if (guideKey || trip?.status !== 'pending_approval' || demo.fixture === 'returned') return;
-    const timer = window.setTimeout(() => dispatch({ type: 'approve' }, 'irina'), autoApprovalDelayMs);
+    if (!manualDecision || !trip?.id) return;
+    const timer = window.setTimeout(() => dispatch(manualDecision, 'irina', trip.id), autoApprovalDelayMs);
     return () => window.clearTimeout(timer);
-  }, [guideKey, trip?.id, trip?.status, demo.fixture, dispatch]);
+  }, [manualDecision, trip?.id, trip?.pending, dispatch]);
 
   useEffect(() => {
     if (guideKey || !trip || !['/status', '/in-trip'].includes(path) || trip.pending) return;
@@ -435,14 +442,13 @@ export function App() {
 
   const roleAvailable = Boolean(trip && (manager || path === '/status' || path === '/in-trip' || path === '/returned'));
   const manualIndex = guide ? undefined : manualMainStep(path, trip, Boolean(demo.fields.cityId));
-  const autoWaiting = manualIndex === 4 && demo.fixture !== 'returned';
   const manualBack = !guide && manualIndex === 3 ? () => go('/trip') : undefined;
   const readyToReview = trip && !trip.alternatives && (trip.hotel || trip.noHotelReason || !trip.limits.nights);
   const manualAction = manualIndex === 0 && demo.fields.date && demo.fields.time && !leaving ? start
     : manualIndex === 1 ? doneLoading
     : manualIndex === 2 && readyToReview ? openReview
     : manualIndex === 3 ? send
-    : autoWaiting || manager && trip?.pending?.kind === 'approve_trip' ? () => dispatch({ type: 'approve' }, 'irina')
+    : manualDecision ? () => dispatch(manualDecision, 'irina')
     : roleAvailable && (manager || manualIndex === 4) ? switchRole
     : manualIndex === 5 && trip?.status === 'tickets_ready' ? startTrip : undefined;
   const step = guide?.step ?? {
@@ -451,9 +457,9 @@ export function App() {
       : manualIndex === 3 ? 'Отправить' : manager && trip?.pending?.kind === 'approve_trip' ? 'Согласовать'
       : manualIndex === 5 && trip?.status === 'tickets_ready' && !manager ? 'К поездке'
       : manager ? 'К поездке Антона' : 'Ответить за Ирину',
-    hint: autoWaiting ? 'Через 12 секунд Ирина согласует заявку' : undefined,
-    showHintWhenCollapsed: autoWaiting,
-    ms: autoWaiting ? autoApprovalDelayMs : manualIndex === 1 ? 2500 : undefined,
+    hint: manualDecision ? managerDecisionHint(manualDecision) : undefined,
+    showHintWhenCollapsed: Boolean(manualDecision),
+    ms: manualDecision ? autoApprovalDelayMs : manualIndex === 1 ? 2500 : undefined,
   };
   return <MotionConfig reducedMotion="user">
     <Header tripSection={Boolean(trip && trip.status !== 'draft' && ['/status', '/in-trip', '/returned', '/change-dates', '/thread', '/hotels', '/booking-options'].includes(path))}

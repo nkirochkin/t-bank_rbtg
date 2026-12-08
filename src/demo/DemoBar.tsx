@@ -28,6 +28,8 @@ export function DemoBar({ scenario, step, index, irina, completed, onGo, onActio
   const finished = !free && index === scenario.steps.length - 1;
   const stepKey = scenario.id + ':' + index;
   const next = scenarios[count + 1];
+  const timedHint = step.ms && step.showHintWhenCollapsed ? step.hint : undefined;
+  const shownHint = timedHint ?? hint;
 
   useEffect(() => {
     const node = panel.current;
@@ -95,7 +97,7 @@ export function DemoBar({ scenario, step, index, irina, completed, onGo, onActio
 
   return <div ref={panel} className={'demo-bar' + (expanded ? ' is-expanded' : '') + (finished ? ' is-finished' : '') + (free ? ' is-free' : '') + (initiallyExpanded ? ' is-default-entry' : '')} aria-label="Навигация по демо">
     {finished && expanded && !menu && <div className="demo-finished-notice">✓ Сценарий пройден</div>}
-    {((hint && (expanded || step.showHintWhenCollapsed) && !menu) || roleNotice) && <div className="demo-hint" role="status" key={roleNotice ?? hint}>{roleNotice ?? hint}</div>}
+    {((shownHint && (expanded || step.showHintWhenCollapsed) && !menu) || roleNotice) && <div className="demo-hint" role="status" key={roleNotice ?? shownHint}>{roleNotice ?? shownHint}</div>}
     {menu && expanded && <section id={listId} className="demo-menu" aria-label="Сценарии демо">
       {switchRole && <button className="demo-option" type="button" onClick={() => { setMenu(false); switchRole(); }}>
         {irina ? 'К поездке Антона' : 'Ответить за Ирину'}
@@ -131,9 +133,9 @@ export function DemoBar({ scenario, step, index, irina, completed, onGo, onActio
             <button type="button" className={'demo-next' + (step.ms && !finished ? ' demo-skip' : '')} onClick={() => {
               if (finished && next) { go(next, 0); return; }
               setHint(undefined);
-              if (free && switchRole) switchRole(); else onAction?.();
+              if (free && switchRole && !step.ms) switchRole(); else onAction?.();
             }}>
-              {finished ? 'Следующий сценарий' : step.ms ? 'Пропустить' : step.label ?? 'Дальше'}
+              {finished ? 'Следующий сценарий' : step.ms && !step.waitForManager ? 'Пропустить' : step.label ?? 'Дальше'}
               {(finished || step.ms) && <Icon name="demo-arrow-right" />}
             </button>}
         </div></div>
