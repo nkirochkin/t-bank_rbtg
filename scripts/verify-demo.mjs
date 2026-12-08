@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
+import { scenarios, stepUrl } from '../src/demo/scenarios.ts';
 
 const browser = await chromium.launch(process.env.TBANK_SINGLE_PROCESS ? { args: ['--single-process', '--no-zygote'] } : {});
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
@@ -198,8 +199,24 @@ try {
   await button('Сбросить демо').click();
   await heading('Куда поедем?').waitFor();
 
+  let verifiedLinks = 0;
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const scenario of scenarios) {
+      for (const [index] of scenario.steps.entries()) {
+        const path = stepUrl(scenario, index);
+        await go(path);
+        await page.locator('main').waitFor();
+        assert.equal(page.url(), root + path);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        assert.ok(overflow <= 1, path + ' overflows by ' + overflow + ' px at ' + width + ' px');
+        verifiedLinks++;
+      }
+    }
+  }
+
   assert.deepEqual(errors, []);
-  console.log('Search, approval, returned trip, no hotel, pricing, availability and date changes verified.');
+  console.log('Employee and manager flows verified. Opened ' + verifiedLinks + ' scenario link and viewport combinations.');
 } finally {
   await browser.close();
 }

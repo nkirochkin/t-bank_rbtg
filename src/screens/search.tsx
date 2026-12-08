@@ -109,7 +109,7 @@ export function SearchHero({ fields, onChange, onSubmit, leaving, error }: {
   return <main className={'live-hero' + (leaving ? ' live-hero-leaving' : '')} onKeyDown={(event) => {
     if (event.key === 'Escape') setOpen(undefined);
   }}>
-    <img className="live-hero-bg" src="/art/hero-workflow.jpg" alt="" fetchPriority="high" />
+    <img className="live-hero-bg" src="/art/hero-workflow.webp" alt="" fetchPriority="high" />
     <div className="live-hero-content">
       <h1 aria-live="polite">
         <AnimatePresence mode="wait" initial={false}>
