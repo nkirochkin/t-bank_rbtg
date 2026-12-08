@@ -135,9 +135,9 @@ progress::-moz-progress-bar { background: var(--yellow); border-radius: 6px; }
 .stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .card { min-width: 0; padding: 24px; background: var(--white); border-radius: 24px; box-shadow: var(--shadow); }
 .banner { min-height: 196px; padding: 24px; border-radius: 24px; color: #fff; background: #54c4a3 center / cover no-repeat; }
-.banner h2, .banner p { max-width: 178px; }
+.banner h2, .banner p { max-width: min(46%, 200px); position: relative; z-index: 1; }
 .banner p { margin-top: 6px; font-size: 15px; line-height: 20px; }
-.banner-light { color: #182232; background-color: #dce8f5; }
+.banner-light { color: #182232; background-color: #dce8f5; background-size: auto 100%; background-position: right center; }
 .icon-tile { width: 40px; height: 40px; display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--tint); }
 .timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
 .timeline li { position: relative; display: flex; align-items: flex-start; min-height: 40px; gap: 16px; }

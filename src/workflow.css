@@ -435,3 +435,12 @@ dialog[open][data-closing]::backdrop { animation: workflow-overlay-close 200ms e
 @media (prefers-reduced-motion: reduce) {
   .route-arrive .columns > .stack > .card, .route-arrive .my-trip-list > .card { animation: workflow-fade 150ms ease-out both; }
 }
+
+/* Messenger fills the viewport: only the message feed and the inbox scroll */
+body:has(.workflow-messenger) { padding-bottom: 0; overflow: hidden; }
+.workflow-messenger { height: calc(100svh - 72px); min-height: 0; overflow: hidden; }
+.workflow-inbox { overflow-y: auto; overscroll-behavior: contain; }
+.workflow-thread { height: 100%; min-height: 0; }
+.workflow-thread-scroll { overscroll-behavior: contain; padding-bottom: calc(var(--demo-bar-height, 52px) + 24px); }
+@media (max-width: 767px) { .workflow-messenger { height: calc(100svh - 64px); } }
+.live-popover [role=option]:disabled { opacity: .45; cursor: default; }
