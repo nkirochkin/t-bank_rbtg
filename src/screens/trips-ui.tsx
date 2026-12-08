@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Badge, Banner, Breadcrumbs, Button, ButtonLink, Chip, Disclosure, Icon, IconTile, Modal, Notification, Progress, TripTotal } from '../components/ui';
 import { dateLabel, daysLabel, formatRange, nightsLabel } from '../data/calendar';
 import { hotels as mapHotels, rub } from '../data/trip';
-import { catalogForDates, demoCatalog, noHotelLabels } from '../domain/demo-data';
+import { airline, catalogForDates, demoCatalog, noHotelLabels } from '../domain/demo-data';
 import { localDateTime } from '../domain/policy';
 import { canResubmit, type Action, type Result } from '../domain/trip';
 import type { Step } from '../demo/scenarios';
@@ -49,7 +49,7 @@ export function Ticket({ flight, trip }: { flight: Flight; trip: Trip }) {
   const duration = Math.round((Date.parse(flight.arriveAt) - Date.parse(flight.departAt)) / 60000);
   return <article className="workflow-ticket" aria-label={flight.dir === 'out' ? 'Билет туда' : 'Билет обратно'}>
     <div className="workflow-ticket-main">
-      <div className="workflow-ticket-label"><span>{flight.carrier === 'Аэрофлот' ? <img className="workflow-carrier-logo" src="/icons/aeroflot.png" alt="" /> : <Icon name="plane" />}{flight.carrier ?? 'Перелёт'}</span><small>{flight.id.startsWith('SU1190') ? 'SU 1190 · ' : ''}эконом</small></div>
+      <div className="workflow-ticket-label"><span><img className="workflow-carrier-logo" src="/icons/aeroflot.png" alt="" />{airline}</span><small>{flight.id.startsWith('SU1190') ? 'SU 1190 · ' : ''}эконом</small></div>
       <div className="workflow-ticket-route">
         <div><strong>{localClock(flight.departAt, fromZone)}</strong><small>{flight.from}</small></div>
         <div className="workflow-ticket-duration"><small>{Math.floor(duration / 60)} ч {duration % 60} мин</small><span /></div>
@@ -162,7 +162,7 @@ export function ReadyHotel({ trip, remove, travelling = false }: { trip: Trip; r
     </div><div className="actions">
       {remove && <Button tone="secondary" small onClick={remove}>Отель не нужен</Button>}
       {travelling && <Button tone="secondary" small onClick={() => setMapOpen(true)}>Маршрут</Button>}
-      <Link className="button secondary small" to={travelling ? "/hotels?change=1" : "/hotels"}>Заменить</Link>
+      {!trip.pending && <Link className="button secondary small" to={travelling ? "/hotels?change=1" : "/hotels"}>Заменить</Link>}
     </div></div>
     {mapOpen && <HotelMapDialog hotel={hotel} onClose={() => setMapOpen(false)} />}
     {photo !== undefined && <HotelGallery hotel={hotel} start={photo} reviews={info?.reviews} onClose={() => setPhoto(undefined)} />}
@@ -280,10 +280,10 @@ export function Selection({ trip, dispatch, openReview, checkPrice, phase, guide
   </main>;
 }
 
-export function HotelsScreen({ trip, choose, mapOpen, mode = 'select', remove, reserve, mapOnly, over = false }: {
+export function HotelsScreen({ trip, choose, mapOpen, mode = 'select', remove, reserve, mapOnly, over = false, changeError }: {
   trip: Trip; choose: (hotel: Hotel, reason?: string) => void; mapOpen: boolean;
   mode?: 'select' | 'add' | 'change' | 'availability'; remove?: () => void;
-  reserve?: (index: number) => void; mapOnly?: boolean; over?: boolean;
+  reserve?: (index: number) => void; mapOnly?: boolean; over?: boolean; changeError?: string;
 }) {
   const filters = ['Ближе к встрече', 'Дешевле', 'С завтраком', 'Только в лимите'];
   const [filter, setFilter] = useState(filters[0]);
@@ -358,7 +358,8 @@ export function HotelsScreen({ trip, choose, mapOpen, mode = 'select', remove, r
         </>
           : (mode === 'change' || mode === 'add') && <>
             <Button disabled={!selected || selected.id === trip.hotel?.id} onClick={() => selected && choose(selected, choseCause || undefined)}>Отправить заявку Ирине</Button>
-            {mode === 'change' && <Button tone="secondary" onClick={remove}>Отель больше не нужен</Button>}
+            {changeError && <p className="field-error" role="alert">{changeError}</p>}
+            {mode === 'change' && trip.status !== 'in_trip' && <Button tone="secondary" onClick={remove}>Отель больше не нужен</Button>}
             <small>{mode === 'add' ? 'Пока Ирина не ответила, поездка остаётся без отеля. Бронируем сразу после её ответа.' : 'Пока Ирина не ответила, действует текущая бронь.'}</small>
           </>}
       </section>

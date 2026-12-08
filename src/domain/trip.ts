@@ -272,13 +272,21 @@ export function applyAction(state: TripState, action: Action, context: Context):
       }, notice());
     }
     case 'requestChange': {
-      if (!owner || !activeChange(trip) || Date.parse(at) >= Date.parse(trip.flightOut?.departAt ?? trip.form.meetingAt)) return fail('FORBIDDEN');
-      if (!catalog.cities.some((city) => city.id === action.after.form.cityId) || !hasFlights(action.after)
-        || ![action.after.form.meetingAt, action.after.form.backAt].every((date) => Number.isFinite(Date.parse(date)))
-        || Date.parse(action.after.form.backAt) < Date.parse(action.after.form.meetingAt)) return fail('INVALID_OPTION');
-      const next = update(action.after);
+      const changingHotelDuringTrip = trip.status === 'in_trip' && action.changeType === 'hotel_replace';
+      const beforeDeparture = activeChange(trip) && Date.parse(at) < Date.parse(trip.flightOut?.departAt ?? trip.form.meetingAt);
+      if (!owner || trip.pending || trip.alternatives?.length || (!beforeDeparture && !changingHotelDuringTrip)) return fail('FORBIDDEN');
+      let after = action.after;
+      if (changingHotelDuringTrip) {
+        const hotel = after.hotel && selectHotel(after.hotel.id);
+        if (!trip.hotel || !hotel || hotel.id === trip.hotel.id) return fail('INVALID_OPTION');
+        after = { ...itineraryOf(trip), hotel };
+      }
+      if (!catalog.cities.some((city) => city.id === after.form.cityId) || !hasFlights(after)
+        || ![after.form.meetingAt, after.form.backAt].every((date) => Number.isFinite(Date.parse(date)))
+        || Date.parse(after.form.backAt) < Date.parse(after.form.meetingAt)) return fail('INVALID_OPTION');
+      const next = update(after);
       if (next.zone === 'travel_manager') return fail('NEEDS_TRAVEL_MANAGER');
-      if (action.changeType === 'hotel_replace' && trip.hotel && next.hotel
+      if (!changingHotelDuringTrip && action.changeType === 'hotel_replace' && trip.hotel && next.hotel
         && equivalentHotel(trip.hotel, next.hotel) && next.zone === 'in') return ok(next, notice());
       const change = {
         type: action.changeType, before: itineraryOf(trip), after: itineraryOf(next),

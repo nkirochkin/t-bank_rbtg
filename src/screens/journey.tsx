@@ -111,7 +111,8 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
     localClock(flight.departAt) + ' → ' + localClock(flight.arriveAt, cityOf(trip).timeZone);
   const flightCancelled = trip.alternatives && state.history.at(-1)?.type === 'flightCancelled';
   const noHotel = trip.hotel === null;
-  const title = flightCancelled ? 'Рейс отменили' : travelling ? 'Вы в поездке' : trip.status === 'cancelled' ? 'Поездка отменена'
+  const title = flightCancelled ? 'Рейс отменили' : travelling && change ? 'Замена отеля на согласовании'
+    : travelling ? 'Вы в поездке' : trip.status === 'cancelled' ? 'Поездка отменена'
     : change || pending ? 'На согласовании' : moved ? 'Даты перенесли' : price ? 'Ждём решения Ирины'
       : trip.status === 'purchasing' ? 'Бронируем поездку' : approved && noHotel ? 'Поездка согласована без отеля' : 'Поездка согласована';
   const caption = flightCancelled ? 'Подобрали ближайшие варианты к встрече' : change ? 'Пока Ирина не ответила, поездка остаётся прежней'
@@ -153,7 +154,7 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
           </section>
         </> : <div className="journey-crossfade"><AnimatePresence initial={false}>
           <motion.div key={title + caption} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .24 }}>
-          <Banner image={flightCancelled ? 'flight-replaced' : travelling ? 'travel' : moved ? 'changed' : pending || price || change ? 'pending' : 'limit'} title={title} caption={caption} light={pending || Boolean(flightCancelled || price || change || moved)} /></motion.div></AnimatePresence></div>}
+          <Banner image={flightCancelled ? 'flight-replaced' : travelling && !change ? 'travel' : moved ? 'changed' : pending || price || change ? 'pending' : 'limit'} title={title} caption={caption} light={pending || Boolean(flightCancelled || price || change || moved)} /></motion.div></AnimatePresence></div>}
         <section className="card stack workflow-journey-totals">
           <h2>{cityOf(trip).name}, {tripDates(trip)}</h2>
           <div className="detail-row"><IconTile name="plane" /><div><strong>Перелёты</strong><small>2 рейса, эконом</small></div>

@@ -353,7 +353,11 @@ export function App() {
       return;
     }
     if (params.get('change') === '1') {
-      if (dispatch({ type: 'requestChange', changeType: 'hotel_replace', after: { ...trip, hotel }, reason }).ok) go('/status');
+      const result = dispatch({ type: 'requestChange', changeType: 'hotel_replace', after: { ...trip, hotel }, reason });
+      if (result.ok) go('/status');
+      else setError(result.code === 'NEEDS_TRAVEL_MANAGER'
+        ? 'Такую замену согласует тревел-менеджер'
+        : 'Не удалось отправить заявку на замену отеля');
       return;
     }
     if (dispatch({ type: 'selectHotel', hotelId: hotel.id }).ok) {
@@ -458,7 +462,7 @@ export function App() {
       <Route path="/" element={<SearchHero fields={demo.fields} onChange={(fields: SearchFields) => commit((value) => ({ ...value, fields }))} error={error} leaving={leaving} onSubmit={start} />} />
       <Route path="/loading" element={trip ? <LoadingScreen trip={trip} onDone={doneLoading} guided={Boolean(guide)} /> : guarded} />
       <Route path="/trip" element={trip ? inactive ? <Selection key={guideKey || trip.id} trip={trip} guided={guide?.step} onGuideAdvance={() => advance()} dispatch={dispatch} openReview={openReview} checkPrice={refreshOptions} phase={demo.priceStage} /> : <Navigate to="/status" replace /> : guarded} />
-      <Route path="/hotels" element={trip ? <HotelsScreen trip={trip} choose={choose} over={params.has('over')} mapOpen={params.has('map')} mapOnly={params.has('map') && !inactive} mode={params.has('change') ? 'change' : params.has('add') ? 'add' : 'select'}
+      <Route path="/hotels" element={trip ? <HotelsScreen trip={trip} choose={choose} changeError={error} over={params.has('over')} mapOpen={params.has('map')} mapOnly={params.has('map') && !inactive} mode={params.has('change') ? 'change' : params.has('add') ? 'add' : 'select'}
         remove={() => { if (dispatch({ type: 'requestChange', changeType: 'hotel_remove', after: { ...trip, hotel: null } }).ok) go('/status'); }} /> : guarded} />
       <Route path="/review" element={trip ? inactive ? review : <Navigate to="/status" replace /> : guarded} />
       <Route path="/returned" element={trip?.status === 'returned' ? review : tripGuard || <Navigate to="/status" replace />} />
