@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readScenario, replay, scenarios, stepUrl } from '../src/demo/scenarios.ts';
+import { manualMainStep, readScenario, replay, runStep, scenarios, stepUrl } from '../src/demo/scenarios.ts';
 
 test('every one-based URL restores its exact step and every sequence can be replayed', () => {
   for (const scenario of scenarios) {
@@ -28,4 +28,24 @@ test('direct links restore intermediate states for both roles', () => {
   assert.equal(replay(scenario('check-prices'), 4).trip.alternatives.length, 1);
   assert.equal(replay(scenario('approve-price-diff'), 2).trip.pending.kind, 'approve_price_diff');
   assert.equal(replay(scenario('replace-hotel'), 3).trip.pending.kind, 'approve_change');
+});
+
+test('the demo bar follows manually assembled and submitted trips', () => {
+  const scenario = scenarios.find(({ id }) => id === 'in-limit');
+  const draft = replay(scenario, 2).trip;
+  const waiting = replay(scenario, 4).trip;
+  const approved = replay(scenario, 5);
+  const purchasing = runStep({ commands: [[{ type: 'beginPurchase' }, 'bot']] }, approved).trip;
+
+  assert.equal(manualMainStep('/', undefined, false), undefined);
+  assert.equal(manualMainStep('/', undefined, true), 0);
+  assert.equal(manualMainStep('/loading', draft, true), 1);
+  assert.equal(manualMainStep('/trip', draft, true), 2);
+  assert.equal(manualMainStep('/review', draft, true), 3);
+  assert.equal(manualMainStep('/status', waiting, true), 4);
+  assert.equal(manualMainStep('/status', approved.trip, true), 5);
+  assert.equal(manualMainStep('/status', purchasing, true), 5);
+  assert.equal(manualMainStep('/approvals', waiting, true), 5);
+  assert.equal(manualMainStep('/in-trip', replay(scenario, 6).trip, true), 6);
+  assert.equal(manualMainStep('/rules', purchasing, true), undefined);
 });

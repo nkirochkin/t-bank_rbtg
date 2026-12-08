@@ -7,6 +7,7 @@ export type Step = {
   path: string;
   label?: string;
   hint?: string;
+  showHintWhenCollapsed?: boolean;
   ms?: number;
   commands?: readonly Command[];
   build?: boolean;
@@ -22,7 +23,7 @@ const ready: Step = { path: '/trip', label: 'Проверить' };
 const review: Step = { path: '/review', label: 'Отправить', hint: 'Отправьте заявку, её получит Ирина', commands: [[{ type: 'submit' }]] };
 const waiting: Step = { path: '/status', label: 'Ответить' };
 const waitingAuto: Step = {
-  path: '/status', ms: 12000, hint: 'Демо: через 12 секунд Ирина согласует сама', commands: [[{ type: 'approve' }, 'irina']],
+  path: '/status', ms: 12000, hint: 'Через 12 секунд Ирина согласует заявку', showHintWhenCollapsed: true, commands: [[{ type: 'approve' }, 'irina']],
 };
 const approve: Command = [{ type: 'approve' }, 'irina'];
 const begin: Command = [{ type: 'beginPurchase' }, 'bot'];
@@ -143,4 +144,16 @@ export function stepUrl(scenario: Scenario, index: number) {
   params.set('scenario', scenario.id);
   params.set('step', String(index + 1));
   return path + '?' + params.toString();
+}
+
+export function manualMainStep(path: string, trip: TripState['trip'] | undefined, hasDestination: boolean) {
+  if (path === '/' && hasDestination) return 0;
+  if (!trip) return undefined;
+  if (path === '/loading') return 1;
+  if (path === '/trip' && trip.status === 'draft') return 2;
+  if (path === '/review' && trip.status === 'draft') return 3;
+  if (path === '/status' && trip.status === 'pending_approval') return 4;
+  if (path === '/approvals' || path === '/manager') return 5;
+  if (path === '/status' && ['approved', 'purchasing', 'tickets_ready'].includes(trip.status)) return 5;
+  if (path === '/in-trip' && trip.status === 'in_trip') return 6;
 }

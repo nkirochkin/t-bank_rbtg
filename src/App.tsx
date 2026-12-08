@@ -14,7 +14,7 @@ import { Thread } from './screens/thread';
 import { cityOf, HotelsScreen, ReviewScreen, Selection, tripRange } from './screens/trips-ui';
 
 import { DemoBar } from './demo/DemoBar';
-import { readScenario, replay, runStep, scenarios, stepUrl } from './demo/scenarios';
+import { manualMainStep, readScenario, replay, runStep, scenarios, stepUrl } from './demo/scenarios';
 
 type PriceStage = 'checking' | 'updated' | 'replacement' | 'resolved';
 type Demo = { fields: SearchFields; trips: TripState[]; id: string | null; fixture: string; priceStage?: PriceStage };
@@ -388,7 +388,7 @@ export function App() {
   const inactive = trip?.status === 'returned' || trip?.status === 'draft';
   const review = selected && <ReviewScreen state={selected} dispatch={dispatch} error={error} send={send} />;
   const journey = selected && <Journey state={selected} dispatch={dispatch} openChange={() => go('/change-dates')}
-    openReview={() => go('/returned')} startTrip={startTrip} withdraw={withdraw} auto={demo.fixture !== 'returned'}
+    openReview={() => go('/returned')} startTrip={startTrip} withdraw={withdraw}
     editingDates={path === '/change-dates'} requestDates={requestDates} previewDates={(start, end) => quoteDates(start, end)?.totals} />;
   function thread(managerRole: boolean, cabinet = false) {
     return selected && <Thread key={selected.trip.id + '-' + managerRole} state={selected}
@@ -401,9 +401,31 @@ export function App() {
     go(manager ? '/status' : '/approvals');
   }
 
-  const roleAvailable = Boolean(trip && !inactive && (manager || path === '/status' || path === '/in-trip'));
+  const roleAvailable = Boolean(trip && (manager || path === '/status' || path === '/in-trip' || path === '/returned'));
+  const manualIndex = guide ? undefined : manualMainStep(path, trip, Boolean(demo.fields.cityId));
+  const autoWaiting = manualIndex === 4 && demo.fixture !== 'returned';
+  const manualBack = !guide && manualIndex === 3 ? () => go('/trip') : undefined;
+  const readyToReview = trip && (trip.hotel || trip.noHotelReason || !trip.limits.nights);
+  const manualAction = manualIndex === 0 && demo.fields.date && demo.fields.time && !leaving ? start
+    : manualIndex === 1 ? doneLoading
+    : manualIndex === 2 && readyToReview ? openReview
+    : manualIndex === 3 ? send
+    : autoWaiting || manager && trip?.pending?.kind === 'approve_trip' ? () => dispatch({ type: 'approve' }, 'irina')
+    : roleAvailable && (manager || manualIndex === 4) ? switchRole
+    : manualIndex === 5 && trip?.status === 'tickets_ready' ? startTrip : undefined;
+  const step = guide?.step ?? {
+    path,
+    label: manualIndex === 0 ? 'Собрать поездку' : manualIndex === 2 ? 'Проверить'
+      : manualIndex === 3 ? 'Отправить' : manager && trip?.pending?.kind === 'approve_trip' ? 'Согласовать'
+      : manualIndex === 5 && trip?.status === 'tickets_ready' && !manager ? 'К поездке'
+      : manager ? 'К поездке Антона' : 'Ответить за Ирину',
+    hint: autoWaiting ? 'Через 12 секунд Ирина согласует заявку' : undefined,
+    showHintWhenCollapsed: autoWaiting,
+    ms: autoWaiting ? autoApprovalDelayMs : manualIndex === 1 ? 2500 : undefined,
+  };
   return <MotionConfig reducedMotion="user">
-    <Header hero={path === '/'} dissolving={leaving} manager={manager} onReset={() => { if (path === '/') setLeaving(false); }} />
+    <Header tripSection={Boolean(trip && trip.status !== 'draft' && ['/status', '/in-trip', '/returned', '/change-dates', '/thread', '/hotels', '/booking-options'].includes(path))}
+      hero={path === '/'} dissolving={leaving} manager={manager} onReset={() => { if (path === '/') setLeaving(false); }} />
     {error && path === '/change-dates' && <p className="container field-error" role="alert">{error}</p>}
     <div key={path} className={navigationType === "POP" ? "route-arrive route-return" : "route-arrive"}>
     <Routes>
@@ -428,7 +450,9 @@ export function App() {
       <Route path="*" element={guarded} />
     </Routes>
     </div>
-    <DemoBar scenario={guide?.scenario ?? scenarios[0]} step={guide?.step ?? { path, label: manager ? 'К поездке Антона' : 'Ответить за Ирину' }} free={!guide} switchRole={roleAvailable ? switchRole : undefined} index={guide?.index ?? 0}
-      irina={manager} completed={completed} onGo={jump} onAction={advance} onReset={resetGuide} />
+    <DemoBar scenario={guide?.scenario ?? scenarios[0]} step={step} free={!guide && manualIndex === undefined}
+      switchRole={roleAvailable ? switchRole : undefined} index={guide?.index ?? manualIndex ?? 0}
+      irina={manager} completed={completed} onGo={jump} onAction={guide ? advance : manualAction}
+      onPrevious={guide && guide.index > 0 ? () => jump(guide.scenario, guide.index - 1) : manualBack} onReset={resetGuide} />
   </MotionConfig>;
 }

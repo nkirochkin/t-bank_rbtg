@@ -11,7 +11,7 @@ export function IrinaAvatar({ className = '' }: { className?: string }) {
   return <span aria-hidden="true" className={'irina-avatar ' + className}>ИС</span>;
 }
 
-export function Header({ hero = false, manager = false, dissolving = false, onReset }: { hero?: boolean; manager?: boolean; dissolving?: boolean; onReset: () => void }) {
+export function Header({ hero = false, manager = false, tripSection = false, dissolving = false, onReset }: { hero?: boolean; manager?: boolean; tripSection?: boolean; dissolving?: boolean; onReset: () => void }) {
   return (
     <header className={'header' + (hero ? ' header-hero' : '') + (dissolving ? ' header-dissolving' : '')}>
       <Link to={manager ? '/approvals' : '/'} className="brand" onClick={onReset}>
@@ -19,7 +19,7 @@ export function Header({ hero = false, manager = false, dissolving = false, onRe
       </Link>
       <nav aria-label="Основная навигация">
         {manager ? <NavLink to="/approvals">Согласования</NavLink> : <NavLink to="/" end onClick={onReset}>Новая поездка</NavLink>}
-        <NavLink to="/trips">Мои поездки</NavLink>
+        {tripSection && !manager ? <Link to="/trips" aria-current="page">Мои поездки</Link> : <NavLink to="/trips">Мои поездки</NavLink>}
         <NavLink to="/rules">Правила</NavLink>
       </nav>
       <div className="profile">

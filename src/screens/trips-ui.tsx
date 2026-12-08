@@ -330,12 +330,12 @@ export function ReviewScreen({ state, dispatch, send, error }: {
   const returned = trip.status === 'returned';
   const [edit, setEdit] = useState(false);
   const editingOther = Boolean(trip.noHotelOther);
-  return <main className="container">
+  return <main className="container review-screen">
     <TripHeading trip={trip} title={returned ? 'Заявку вернули с комментарием' : 'Проверьте и отправьте'} step={3} crumb="Проверка"
       subtitle={returned ? 'Остальное согласовано, поменять нужно только отель' : undefined} />
     <div className="columns booking-columns"><div className="stack">
       {returned && <Notification tone="info" title="Ирина вернула заявку" action={<Link to="/hotels?return=1">Заменить отель</Link>}>«{trip.returned?.text}»</Notification>}
-      <section className="card stack"><h2>Что в поездке</h2><Tickets trip={trip} />
+      <section className="card stack review-itinerary"><h2>Что в поездке</h2><Tickets trip={trip} />
         <div className="card-heading"><IconTile name="hotel" /><div><h2>{trip.hotel?.name ?? 'Без отеля'}</h2>
           <small>{trip.hotel ? nightsLabel(trip.limits.nights) + (trip.hotel.minutesToOffice ? ', ' + trip.hotel.minutesToOffice + ' минут пешком до встречи' : '') : noHotelText(trip)}</small></div>
           {trip.hotel && <strong>{rub(trip.totals.hotel)}</strong>}</div>

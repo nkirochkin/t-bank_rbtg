@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { Badge, Banner, Breadcrumbs, Button, ButtonLink, Chip, Disclosure, Icon, IconTile, Modal, Notification } from '../components/ui';
 import { DatePicker } from '../components/DatePicker';
@@ -28,23 +29,29 @@ function JourneyTimeline({ state }: { state: TripState }) {
   const active = { draft: 0, pending_approval: 1, returned: 1, approved: 2, purchasing: 2, tickets_ready: 3, in_trip: 4, closed: 6, cancelled: -1, travel_manager: 1 }[trip.status];
   const steps = [
     ['Заявка отправлена', 'Сегодня, 14:32'],
-    [active > 1 ? 'Согласовано руководителем' : 'Согласование руководителя', active > 1 ? 'Сегодня, 14:40' : 'Ирина проверяет заявку'],
+    [active > 1 ? 'Согласовано руководителем' : 'Согласование руководителя', active > 1 ? 'Сегодня, 14:40' : trip.zone === 'in' ? 'Всё в лимите, причина не нужна' : 'Ирина проверяет заявку'],
     ['Бронирование', 'Сервис выкупит сам, обычно минут 15 после согласования'],
-    ['Билеты и ваучер', 'Пришлём на почту и в «Мои поездки»'],
+    ['Документы для отчёта', 'Пришлём на почту и в «Мои поездки»'],
     ['Поездка', tripDates(trip) + ', ' + cityOf(trip).name],
     ['Отчёт', 'Соберём из броней сами, останется подтвердить'],
   ];
   return <section className="card stack"><h2>Где сейчас заявка</h2><ol className="timeline">
-    {steps.map(([title, detail], index) => <li key={title} className={index === active ? 'current' : index < active ? 'done' : 'upcoming'}>
-      <span className="step-marker" aria-hidden>{index < active && <Icon name="check" />}</span>
-      <div><strong>{title}</strong><small>{detail}</small></div>
+    {steps.map(([title, detail], index) => <li key={index} className={index === active ? 'current' : index < active ? 'done' : 'upcoming'}>
+      <span className="step-marker journey-step-marker" aria-hidden>{index < active &&
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="white" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3.5 8.5 6.5 11.5 12.5 5" pathLength="1" />
+        </svg>}</span>
+      <div className="journey-crossfade"><AnimatePresence initial={false}><motion.div key={title + detail}
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .24 }}>
+        <strong>{title}</strong><small>{detail}</small>
+      </motion.div></AnimatePresence></div>
     </li>)}
   </ol></section>;
 }
 
-export function Journey({ state, dispatch, openChange, openReview, startTrip, withdraw, auto, editingDates, requestDates, previewDates }: {
+export function Journey({ state, dispatch, openChange, openReview, startTrip, withdraw, editingDates, requestDates, previewDates }: {
   state: TripState; dispatch: Dispatch; openChange: () => void; openReview: () => void;
-  startTrip: () => void; withdraw: () => void; auto: boolean; editingDates: boolean;
+  startTrip: () => void; withdraw: () => void; editingDates: boolean;
   requestDates: (start: string, end: string, reason: string) => void;
   previewDates: (start: string, end: string) => Trip['totals'] | undefined;
 }) {
@@ -108,7 +115,9 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
             <div className="summary-line"><span>Стало</span><strong>{flightTime(trip.flightOut)}</strong></div>
             <small>Подобрали ближайший рейс к встрече на согласованных условиях.</small>
           </section>
-        </> : <Banner image={travelling ? 'travel' : moved ? 'changed' : pending || price || change ? 'pending' : 'limit'} title={title} caption={caption} light={pending || Boolean(price || change || moved)} />}
+        </> : <div className="journey-crossfade"><AnimatePresence initial={false}>
+          <motion.div key={title + caption} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .24 }}>
+          <Banner image={travelling ? 'travel' : moved ? 'changed' : pending || price || change ? 'pending' : 'limit'} title={title} caption={caption} light={pending || Boolean(price || change || moved)} /></motion.div></AnimatePresence></div>}
         <section className="card stack workflow-journey-totals">
           <h2>{cityOf(trip).name}, {tripDates(trip)}</h2>
           <div className="detail-row"><IconTile name="plane" /><div><strong>Перелёты</strong><small>2 рейса, эконом</small></div>
@@ -136,7 +145,6 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
             <Button small tone="secondary" icon="trip-support" aria-label="Чат поддержки" onClick={() => setDialog('support')} /></div></section>
           : <div className="actions"><Button tone="secondary" icon="support" onClick={() => setDialog('support')}>Чат поддержки</Button>
             {(pending || approved) && <Button tone="destructive" icon="withdraw" onClick={() => pending ? withdraw() : setDialog('cancel')}>Отозвать</Button>}</div>}
-        {pending && auto && <small>Демо: через 12 секунд Ирина согласует заявку сама</small>}
         {trip.status === 'returned' && <Button onClick={openReview}>Исправить заявку</Button>}
       </aside>
     </div>

@@ -150,7 +150,7 @@ export function SearchHero({ fields, onChange, onSubmit, leaving, error }: {
           </label>
           {open === 'cityId' && <div className="live-popover"><small>Недавние</small><div role="listbox" id={cityList}>
             {options.map((entry, index) => <button type="button" role="option" aria-selected={index === highlight} id={cityList + '-' + index} key={entry.id} onClick={() => selectCity(entry.id)}>
-              {entry.name}<small>{entry.region}{entry.id === 'kazan' ? ' · ездили в октябре' : ''}</small>
+              <Icon name="pin" /><span>{entry.name}<small>{entry.region}{entry.id === 'kazan' ? ' · ездили в октябре' : ''}</small></span>
             </button>)}
             {!options.length && <small>Город не найден</small>}
           </div></div>}
@@ -170,7 +170,7 @@ export function SearchHero({ fields, onChange, onSubmit, leaving, error }: {
         <Button type="submit" disabled={leaving}>Собрать поездку</Button>
       </form>
       {error && <p role="alert" className="field-error">{error}</p>}
-      {limits && !open && <div className="live-limit"><Icon name="wallet" />Лимит на поездку до {rub(limits.total)}<span>·</span><small>Согласует Ирина Соколова, обычно за 3 часа</small></div>}
+      {limits && <div className="live-limit" data-hidden={Boolean(open)} aria-hidden={Boolean(open)}><Icon name="wallet" />Лимит на поездку до {rub(limits.total)}<span className="live-limit-separator" aria-hidden="true">·</span><small>Согласует Ирина Соколова, обычно за 3 часа</small></div>}
     </div>
   </main>;
 }

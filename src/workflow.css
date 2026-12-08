@@ -364,3 +364,26 @@ dialog[open][data-closing]::backdrop { animation: workflow-overlay-close 200ms e
 
 .live-field .live-field-value { display: flex; align-items: center; }
 .live-field-value > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+
+.live-hero h1 { min-height: 1.2em; }
+.live-limit[data-hidden="true"] { opacity: 0; pointer-events: none; visibility: hidden; animation: none; }
+.live-popover [role="option"] { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.live-popover [role="option"] small { display: block; }
+.live-popover [role="option"] > .icon { width: 16px; height: 16px; }
+.live-times .chip[aria-pressed=false] { background: #f4f6fa; }
+.live-times .chip[aria-pressed=true]:hover { background: #ffdd2d; }
+.review-screen .screen-title h1 { font-size: 32px; }
+.review-itinerary .card-heading h2 { font: 500 17px/22px var(--font-body); }
+.review-itinerary .card-heading small { font-size: 14px; }
+.journey-crossfade { display: grid; min-width: 0; }
+.journey-crossfade > div { grid-area: 1 / 1; }
+.journey-step-marker { transition: background-color 240ms ease, border-color 240ms ease; }
+.journey-step-marker path { stroke-dasharray: 1; animation: journey-check 240ms ease-out both; }
+@keyframes journey-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (max-width: 560px) {
+  .live-hero h1 { min-height: 2.7em; }
+  .live-limit-separator { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey-step-marker path { animation: none; }
+}
