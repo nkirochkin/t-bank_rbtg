@@ -73,7 +73,10 @@ async function editAndApproveDates() {
 
 try {
   await start();
-  assert.match(await page.locator('.workflow-summary').innerText(), /23\s100\s₽/u);
+  const summary = page.locator('.workflow-summary');
+  assert.match(await summary.locator('.workflow-summary-total').innerText(), /25\s200\s₽/u);
+  assert.equal(await summary.getByText('Бронь', { exact: true }).count(), 0);
+  await summary.getByText('по норме', { exact: true }).waitFor();
   assert.equal(await page.getByRole('checkbox').count(), 0);
   await submit();
   await approve();

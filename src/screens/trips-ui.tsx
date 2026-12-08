@@ -65,7 +65,7 @@ function AppLimit({ title, value, max }: { title: string; value: number; max: nu
     <strong>{rub(value).replace(' ₽', '')} из {rub(max)}</strong></div><progress aria-label={title} value={Math.min(value, max)} max={max || 1} /></div>;
 }
 
-export function TripLimits({ trip }: { trip: Trip }) {
+function TripLimits({ trip }: { trip: Trip }) {
   return <>
     <AppLimit title="Билеты" value={trip.totals.flights} max={trip.limits.flights} />
     {trip.hotel ? <AppLimit title="Отель" value={trip.totals.hotel} max={trip.limits.hotel} /> : <div className="summary-line"><span>Отель</span><strong>Без отеля</strong></div>}
@@ -81,8 +81,9 @@ function CostAside({ trip, primary, returned, onEdit, showPrices }: {
       : showPrices && trip.zone === 'in' ? <Banner image="limit" title="Всё в лимите" caption={trip.hotel === null ? 'Без отеля. Причину Ирина увидит в заявке' : 'Причина не нужна, Ирине хватит одной кнопки'} />
         : null}
     <section className="card workflow-summary">
-      <MoneyTotal trip={trip} />
+      <div className="summary-line workflow-summary-total"><span>Поездка</span><strong>{rub(trip.totals.total)}</strong></div>
       <TripLimits trip={trip} />
+      <div className="summary-line"><span>Суточные</span><strong>по норме</strong></div>
       {(onEdit || text) && <div className="workflow-comment"><div><strong>Комментарий</strong>
         {onEdit && <button type="button" className="workflow-comment-edit" onClick={onEdit}>{text ? 'Изменить' : 'Добавить'}</button>}</div>{text && <p>{text}</p>}</div>}
       <div className="summary-line summary-manager"><span>Согласует</span><strong>Ирина Соколова</strong></div>
