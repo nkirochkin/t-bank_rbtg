@@ -13,15 +13,14 @@ export function Header({ hero = false, manager = false, dissolving = false, onRe
         <span className="brand-mark"><Icon name="briefcase" /></span>Т-Чемоданы
       </Link>
       <nav aria-label="Основная навигация">
-        {manager ? <NavLink to="/approvals">Согласования</NavLink> : <>
-          <NavLink to="/" end onClick={onReset}>Новая поездка</NavLink>
-          <NavLink to="/trips">Мои поездки</NavLink>
-          <NavLink to="/rules">Правила</NavLink>
-        </>}
+        {manager ? <NavLink to="/approvals">Согласования</NavLink> : <NavLink to="/" end onClick={onReset}>Новая поездка</NavLink>}
+        <NavLink to="/trips">Мои поездки</NavLink>
+        <NavLink to="/rules">Правила</NavLink>
       </nav>
       <div className="profile">
         <div><strong>{manager ? 'Ирина Соколова' : 'Антон Мекрюгоров'}</strong><small>{manager ? 'Руководитель дизайна' : 'Продуктовый дизайнер'}</small></div>
-        <span className="profile-avatar"><img src={manager ? '/art/manager-avatar.jpg' : '/art/avatar.jpg'} alt="" width="40" height="40" /></span>
+        {manager ? <span className="profile-avatar profile-initial" aria-hidden="true">И</span>
+          : <span className="profile-avatar"><img src="/art/avatar.jpg" alt="" width="40" height="40" /></span>}
       </div>
     </header>
   );

@@ -3,6 +3,7 @@ import { MotionConfig, useReducedMotion } from 'motion/react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Header } from './components/ui';
 import { autoApprovalDelayMs, catalogForDates, createDemoTrip, demoNow, scenarioSeeds, users } from './domain/demo-data';
+import { calculateCosts } from './domain/policy';
 import { loadVersioned, storeVersioned } from './domain/store';
 import { applyAction, buildTrip, type Action, type Result } from './domain/trip';
 import type { Actor, Hotel, Itinerary, TripState } from './domain/types';
@@ -340,17 +341,24 @@ export function App() {
     }
   }
 
-  function requestDates(start: string, end: string, reason: string) {
+  function quoteDates(start: string, end: string) {
     if (!trip) return;
     const city = cityOf(trip);
     const time = new Intl.DateTimeFormat('sv-SE', { hour: '2-digit', minute: '2-digit', timeZone: city.timeZone }).format(new Date(trip.form.meetingAt));
     const form = searchForm({ ...demoEntry, cityId: city.id, date: start, back: end, time, budget: trip.form.budget, purpose: trip.form.purpose });
     const result = buildTrip(form, { id: trip.id, grade: trip.grade, at: demoNow, catalog: catalogForDates(form) });
-    if (!result.ok) { setError('На эти даты нет подходящих рейсов'); return; }
-    const { flightOut, flightBack } = result.state.trip;
+    if (!result.ok) return;
+    const { flightOut, flightBack, limits } = result.state.trip;
     const after: Itinerary = { form, flightOut, flightBack: flightBack && { ...flightBack, price: flightBack.price + 1800 }, hotel: trip.hotel };
+    return { after, totals: calculateCosts(after, limits).totals };
+  }
+
+  function requestDates(start: string, end: string, reason: string) {
+    if (!trip) return;
     if (tripRange(trip).start === start && tripRange(trip).end === end) { setError('Выберите новые даты'); return; }
-    if (dispatch({ type: 'requestChange', changeType: 'dates', after, reason }).ok) go('/status');
+    const quote = quoteDates(start, end);
+    if (!quote) { setError('На эти даты нет подходящих рейсов'); return; }
+    if (dispatch({ type: 'requestChange', changeType: 'dates', after: quote.after, reason }).ok) go('/status');
   }
 
   function openSaved(id: string) {
@@ -380,7 +388,7 @@ export function App() {
   const review = selected && <ReviewScreen state={selected} dispatch={dispatch} error={error} send={send} />;
   const journey = selected && <Journey state={selected} dispatch={dispatch} openManager={() => go('/approvals')} openChange={() => go('/change-dates')}
     openReview={() => go('/returned')} startTrip={startTrip} withdraw={withdraw} auto={demo.fixture !== 'returned'}
-    editingDates={path === '/change-dates'} requestDates={requestDates} />;
+    editingDates={path === '/change-dates'} requestDates={requestDates} previewDates={(start, end) => quoteDates(start, end)?.totals} />;
   function thread(managerRole: boolean, cabinet = false) {
     return selected && <Thread key={selected.trip.id + '-' + managerRole} state={selected}
       inbox={demo.trips.filter((item) => item.trip.status !== 'draft')} dispatch={(action) => dispatch(action, managerRole ? 'irina' : 'anton')}

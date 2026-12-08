@@ -193,3 +193,99 @@
   .header-hero { margin-bottom: -88px; }
   .workflow-thread { height: calc(100svh - 88px); }
 }
+
+dialog.hotel-gallery-dialog { width: min(1040px, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 32px); background: white; border-radius: 24px; box-shadow: var(--shadow-card-hover); }
+dialog.hotel-gallery-dialog[open] { animation: hotel-gallery-open 320ms cubic-bezier(.22,1,.36,1) both; }
+dialog.hotel-gallery-dialog::backdrop { animation: workflow-fade 200ms ease-out both; }
+@keyframes hotel-gallery-open { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+.hotel-gallery-window { padding: 24px; display: grid; gap: 16px; }
+.hotel-gallery-header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; gap: 16px; }
+.hotel-gallery-header p { color: var(--text-2); margin-top: 4px; }
+.hotel-gallery-counter { align-self: center; white-space: nowrap; color: var(--text-2); }
+.hotel-gallery-close { background: transparent; border: 0; color: var(--blue); font-size: 24px; width: 32px; height: 32px; border-radius: 8px; }
+.hotel-gallery-stage { position: relative; height: min(520px, 55dvh); min-height: 180px; border-radius: 16px; overflow: hidden; background: var(--surface-2); touch-action: pan-y; }
+.hotel-gallery-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hotel-gallery-arrow { position: absolute; top: 50%; transform: translateY(-50%); display: grid; place-items: center; border: 0; border-radius: 50%; background: white; box-shadow: var(--shadow-card); width: 44px; height: 44px; font-size: 28px; line-height: 1; }
+.hotel-gallery-arrow.previous { left: 16px; }
+.hotel-gallery-arrow.next { right: 16px; }
+.hotel-gallery-strip { position: relative; display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; padding-bottom: 4px; }
+.hotel-gallery-thumb { flex: 0 0 112px; height: 84px; border: 2px solid transparent; border-radius: 12px; padding: 0; background: transparent; overflow: hidden; opacity: .75; }
+.hotel-gallery-thumb[aria-pressed=true] { border-color: var(--blue); opacity: 1; }
+.hotel-gallery-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+button.hotel-photo { padding: 0; display: block; overflow: hidden; border: 0; background: var(--surface-2); }
+button.hotel-photo > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 480px) {
+  .hotel-gallery-window { padding: 12px; gap: 12px; }
+  .hotel-gallery-header { gap: 8px; }
+  .hotel-gallery-header h2 { font-size: 20px; }
+  .hotel-gallery-header p { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.hotel-gallery-dialog[open], dialog.hotel-gallery-dialog::backdrop { animation: none; }
+}
+
+.workflow-messenger { --thread-height: max(530px, calc(100dvh - 72px - var(--demo-bar-height, 44px) - 48px)); min-height: var(--thread-height); grid-template-columns: minmax(230px, 340px) minmax(0, 1fr); }
+.workflow-thread { height: var(--thread-height); background: #f5f6f8; }
+.workflow-thread-head { min-height: 68px; padding: 12px 24px; }
+.workflow-thread-head h1 { font-family: var(--font-body); font-weight: 600; }
+.workflow-thread-head small { color: #00834a; }
+.workflow-thread-head .close { background: transparent; }
+.workflow-inbox { padding: 12px; }
+.workflow-inbox .workflow-thread-search { margin: 0 0 4px; background: var(--surface-2); }
+.workflow-inbox-item { border-radius: 16px; }
+.workflow-inbox-item .badge { padding: 1px 6px; font-size: 11px; }
+.workflow-inbox-item > .thread-inbox-meta { margin-left: auto; justify-items: end; flex: none; }
+.thread-inbox-meta b { display: grid; place-items: center; min-width: 18px; height: 18px; padding-inline: 3px; border-radius: 10px; background: var(--accent); color: var(--text); font-size: 10px; }
+.workflow-inbox-item > .thread-initials { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; flex: none; background: #eee5ff; color: #7625ca; }
+.workflow-inbox-item > .thread-initials.info { background: #e8f0ff; color: var(--blue); }
+.workflow-inbox-item > .thread-initials.success { background: #e2f5e9; color: #00834a; }
+.thread-inbox-example:hover { background: var(--surface); }
+.workflow-thread-messages { width: auto; margin: auto 0 0; padding: 18px 24px; gap: 12px; }
+.workflow-thread-messages > .chat-date { justify-self: center; margin: 2px 0; }
+.workflow-request { width: min(100%, 480px); box-shadow: none; }
+.workflow-route-art { position: relative; min-height: 184px; align-items: end; padding: 18px; color: var(--text); background: #dae8f7 url('/art/thread-clouds.webp') center / cover no-repeat; border-radius: 0 0 24px 24px; }
+.workflow-route-art .icon-tile { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; width: 36px; height: 36px; }
+.workflow-route-art small { color: inherit; }
+.workflow-route-art strong { font-family: var(--font-heading); font-size: 24px; line-height: 26px; }
+.workflow-request-body { display: grid; gap: 16px; }
+.thread-card-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.thread-card-head img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+.thread-card-head h2 { font: 600 15px/20px var(--font-body); }
+.thread-card-head p { font-size: 13px; color: var(--text-2); }
+.thread-costs { display: grid; gap: 8px; }
+.thread-cost-row { gap: 10px; }
+.thread-cost-row .icon-tile { width: 36px; height: 36px; }
+.thread-cost-row > div { min-width: 0; }
+.thread-cost-row > span:last-child:not(:first-child) { margin-left: auto; white-space: nowrap; }
+.thread-over { color: #a34a00; }
+.workflow-request-body .trip-total { border-top: 1px solid var(--divider); padding-top: 8px; }
+.workflow-thread-decisions { display: flex; flex-wrap: wrap; }
+.workflow-thread-decisions .button { flex: 1 1 160px; }
+.workflow-thread-messages > .notification { width: min(100%, 480px); box-shadow: none; }
+.workflow-thread-messages > .notification-success { background: #e4f7eb; color: #007740; }
+.workflow-thread-messages > .notification-success .notification-copy { color: #24674a; }
+.thread-bubble { justify-self: start; max-width: 85%; display: flex; align-items: end; gap: 10px; padding: 10px 12px; background: white; border-radius: 16px 16px 16px 4px; overflow-wrap: anywhere; }
+.thread-bubble.outgoing { justify-self: end; background: var(--blue-tint); border-radius: 16px 16px 4px 16px; }
+.thread-bubble small { white-space: nowrap; font-size: 11px; }
+.thread-bubble small .icon { width: 14px; height: 14px; }
+.workflow-composer { padding-inline: 24px; }
+.workflow-composer-row { gap: 10px; }
+.thread-input { flex: 1; min-width: 0; display: flex; align-items: center; background: #f2f3f5; border-radius: 16px; }
+.workflow-composer .thread-input textarea { min-height: 44px; background: none; padding: 12px 4px 10px 14px; }
+.thread-input .close { background: transparent; flex: none; }
+.workflow-composer .thread-plus, .workflow-composer .thread-send { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; padding: 0; }
+.workflow-composer .thread-plus { background: #f2f3f5; }
+@media (max-width: 768px) {
+  .workflow-messenger { grid-template-columns: minmax(0, 1fr); --thread-height: max(490px, calc(100dvh - 88px - var(--demo-bar-height, 44px) - 48px)); }
+  .workflow-messenger .workflow-thread { height: var(--thread-height); }
+  .workflow-thread-head, .workflow-thread-messages, .workflow-composer { padding-inline: 12px; }
+  .workflow-route-art { min-height: 156px; }
+  .thread-card-head { gap: 8px; }
+}
+.profile-initial { display: grid; place-items: center; background: var(--accent); color: var(--text); font-weight: 600; }
+.workflow-request-body .notification-success { background: #e4f7eb; color: #007740; }
+.workflow-request-body .notification-success .notification-copy { color: #24674a; }
+.workflow-comment > p { background: var(--surface-2); border-radius: 12px; padding: 8px 12px; }
+@media (min-width: 769px) and (min-height: 920px) {
+  .workflow-messenger { --thread-height: max(780px, calc(100dvh - 72px - var(--demo-bar-height, 44px) - 48px)); }
+}
