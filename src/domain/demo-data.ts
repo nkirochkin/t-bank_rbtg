@@ -96,7 +96,8 @@ export function catalogForDates(form: TripForm): Catalog {
     const offset = Date.parse(day) - Date.parse(original);
     const shift = (date: string, delta: number) => new Date(Date.parse(date) + delta).toISOString();
     const sameDay = { ...entry, id: entry.id + '-' + day, departAt: shift(entry.departAt, offset), arriveAt: shift(entry.arriveAt, offset) };
-    if (!outbound || new Date(day).getUTCDay() !== 1) return [sameDay];
+    // Every outbound flight also has an evening-before copy, used when nothing on the day arrives in time.
+    if (!outbound) return [sameDay];
     const previousEvening = offset - 12 * 3_600_000;
     return [sameDay, { ...entry, id: sameDay.id + '-eve', departAt: shift(entry.departAt, previousEvening), arriveAt: shift(entry.arriveAt, previousEvening) }];
   });
