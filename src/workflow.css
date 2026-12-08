@@ -311,9 +311,9 @@ button.hotel-photo > img { display: block; width: 100%; height: 100%; object-fit
 .thread-cost-row { gap: 10px; }
 .thread-cost-row .icon-tile { width: 36px; height: 36px; }
 .thread-cost-row > div { min-width: 0; }
-.thread-cost-row > span:last-child:not(:first-child) { margin-left: auto; white-space: nowrap; }
+.thread-row-price { margin-left: auto; white-space: nowrap; font-weight: 500; }
 .thread-over { color: #a34a00; }
-.workflow-request-body .trip-total { border-top: 1px solid var(--divider); padding-top: 8px; }
+.workflow-request-body > .workflow-summary-total { padding: 8px 0 0; border-top: 1px solid var(--divider); border-bottom: 0; }
 .workflow-thread-decisions { display: flex; flex-wrap: wrap; }
 .workflow-thread-decisions .button { flex: 1 1 160px; }
 .workflow-thread-messages > .notification { width: min(100%, 480px); box-shadow: none; }
@@ -373,8 +373,7 @@ button.hotel-photo > img { display: block; width: 100%; height: 100%; object-fit
 .workflow-carrier-logo { width: 20px; height: 20px; object-fit: contain; }
 .selection-screen .screen-title h1, .rules-screen .screen-title h1 { font-size: 32px; line-height: 1.15; }
 .selection-screen .card h2 { font-size: 20px; line-height: 28px; }
-.selection-screen .card-heading > strong,
-.card-heading > strong.per-diem-amount { font: 500 20px/28px var(--font-heading); white-space: nowrap; }
+.card-heading > .itinerary-row-price { font: 500 20px/28px var(--font-heading); white-space: nowrap; }
 .workflow-ready-hotel .workflow-hotel-price > strong { font: 600 26px/32px var(--font-body); }
 .workflow-ready-hotel .workflow-hotel-title h2 { font: 600 22px/28px var(--font-body); }
 .selection-screen :is(.workflow-card-foot, .workflow-hotel-title, .workflow-comment) p { font-size: 15px; }
