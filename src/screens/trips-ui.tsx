@@ -148,8 +148,13 @@ function CostAside({ trip, dispatch, hotelReplaced, primary, returned, showPrice
 }
 
 function Allowances({ trip, inline = false }: { trip: Trip; inline?: boolean }) {
-  return <div className={inline ? 'card-heading' : 'card card-heading'}><IconTile name="wallet" /><div><h2>Суточные</h2>
-    <small>{perDiemCaption(trip)}</small><small>Начислим на карту после согласования</small></div></div>;
+  return <div className={inline ? 'card-heading' : 'card card-heading'}>
+    <IconTile name="wallet" />
+    <div><h2>Суточные</h2>
+      <small>{daysLabel(trip.limits.nights + 1)} по {rub(trip.limits.perDiem)}, начислим на карту после согласования</small>
+    </div>
+    <strong className="per-diem-amount">{rub(trip.totals.perDiem)}</strong>
+  </div>;
 }
 
 function TripTerms({ trip }: { trip: Trip }) {
