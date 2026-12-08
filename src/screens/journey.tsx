@@ -7,7 +7,7 @@ import { nightsLabel } from '../data/calendar';
 import { rub } from '../data/trip';
 import { dateChangeFee, displayFlightNumber, pastTrips } from '../domain/demo-data';
 import type { Itinerary, Trip, TripState } from '../domain/types';
-import { Alternatives, cityOf, EmployeeTripTotal, flightReplacementText, localClock, MoneyTotal, perDiemCaption, ReadyHotel, Tickets, tripDates, tripRange, type Dispatch } from './trips-ui';
+import { Alternatives, cityOf, TripSummaryTotal, flightReplacementText, localClock, MoneyTotal, perDiemCaption, ReadyHotel, Tickets, tripDates, tripRange, type Dispatch } from './trips-ui';
 
 export const tripLabels: Record<Trip['status'], string> = {
   draft: 'Черновик', pending_approval: 'На согласовании', returned: 'Вернула', approved: 'Согласована',
@@ -131,7 +131,7 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
     <div className="columns status-columns">
       <div className="stack">
         {travelling && <>
-          <section className="card stack"><div className="card-heading"><IconTile name="plane" /><h2>Перелёты</h2><strong>{rub(trip.totals.flights)}</strong></div><Tickets trip={trip} /></section>
+          <section className="card stack"><div className="card-heading"><IconTile name="plane" /><h2>Перелёты</h2><strong className="itinerary-row-price">{rub(trip.totals.flights)}</strong></div><Tickets trip={trip} /></section>
           {trip.hotel && <ReadyHotel trip={trip} travelling />}
         </>}
         <JourneyTimeline state={state} />
@@ -175,7 +175,7 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
           </div>
           {trip.pending?.kind === 'approve_add_hotel' && <Notification tone="info" title="Отель на согласовании">{trip.pending.hotel.name}</Notification>}
           <div className="detail-row"><IconTile name="wallet" /><div><strong>Суточные</strong><small>{perDiemCaption(proposed ?? trip)}</small></div></div>
-          <EmployeeTripTotal total={(proposed ?? trip).totals.total} />
+          <TripSummaryTotal total={(proposed ?? trip).totals.total} />
           {editingDates ? <>
             <small>{proposed && <>Было {rub(trip.totals.total)}, обмен билетов {rub(dateChangeFee)} уже в сумме. </>}
               Пока Ирина не ответила, едете {tripDates(trip)}. Заявка и решение попадут в историю заявки.</small>

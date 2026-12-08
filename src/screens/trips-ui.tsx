@@ -39,7 +39,7 @@ export function MoneyTotal({ trip }: { trip: Trip }) {
   return <TripTotal booking={rub(trip.totals.booking)} perDiem={rub(trip.totals.perDiem)} total={rub(trip.totals.total)} />;
 }
 
-export function EmployeeTripTotal({ total }: { total: number }) {
+export function TripSummaryTotal({ total }: { total: number }) {
   return <div className="summary-line workflow-summary-total"><span>Поездка</span><strong>{rub(total)}</strong></div>;
 }
 
@@ -89,11 +89,11 @@ export function flightReplacementText(trip: Trip, before: Flight, after: Flight,
     + ': прилёт в ' + localClock(after.arriveAt, arrivalZone) + meetingText + '. ' + price;
 }
 
-function FlightAvailability({ trip, flight, replacement, selected = false }: {
-  trip: Trip; flight: Flight; replacement: Flight; selected?: boolean;
+function FlightAvailability({ trip, flight, replacement }: {
+  trip: Trip; flight: Flight; replacement: Flight;
 }) {
-  return <Notification tone={selected ? 'info' : 'warning'} title={'Билеты на рейс ' + displayFlightNumber(flight) + ' закончились'}>
-    {flightReplacementText(trip, flight, replacement, selected)}{!selected && ' Нажмите «Заменить», чтобы выбрать рейс.'}
+  return <Notification tone="warning" title={'Билеты на рейс ' + displayFlightNumber(flight) + ' закончились'}>
+    {flightReplacementText(trip, flight, replacement, false)} Нажмите «Заменить», чтобы выбрать рейс.
   </Notification>;
 }
 
@@ -131,7 +131,7 @@ function CostAside({ trip, dispatch, hotelReplaced, primary, returned, showPrice
       : showPrices && trip.zone === 'in' ? <Banner image="limit" title="Всё в лимите" caption={trip.hotel === null ? 'Без отеля. Причину Ирина увидит в заявке' : 'Причина не нужна, Ирине хватит одной кнопки'} />
         : null}
     <section className="card workflow-summary">
-      <EmployeeTripTotal total={trip.totals.total} />
+      <TripSummaryTotal total={trip.totals.total} />
       <TripLimits trip={trip} />
       {(canEdit || text) && <div className="workflow-comment"><div><strong>Комментарий</strong>
         {canEdit && <button type="button" className="workflow-comment-edit" onClick={() => setEditing(true)}>{text ? 'Изменить' : 'Добавить'}</button>}</div>{text && <p>{text}</p>}</div>}
@@ -153,7 +153,7 @@ function Allowances({ trip, inline = false }: { trip: Trip; inline?: boolean }) 
     <div><h2>Суточные</h2>
       <small>{daysLabel(trip.limits.nights + 1)} по {rub(trip.limits.perDiem)}, начислим на карту после согласования</small>
     </div>
-    <strong className="per-diem-amount">{rub(trip.totals.perDiem)}</strong>
+    <strong className="itinerary-row-price">{rub(trip.totals.perDiem)}</strong>
   </div>;
 }
 
@@ -286,7 +286,7 @@ export function Selection({ state, dispatch, openReview, checkPrice, phase, guid
       <div className="stack">
         {phase === 'updated' && <Notification tone="info" title="Цена изменилась">Отель подорожал на {rub(trip.totals.booking - (trip.previousBooking ?? trip.totals.booking))}, но всё ещё в лимите</Notification>}
         <section className="card stack">
-          <div className="card-heading"><IconTile name="plane" /><h2>Перелёты</h2><strong>{rub(trip.totals.flights)}</strong></div>
+          <div className="card-heading"><IconTile name="plane" /><h2>Перелёты</h2><strong className="itinerary-row-price">{rub(trip.totals.flights)}</strong></div>
           <div className="stack">{bookedFlights.map((flight) => {
             const options = replacementFlights.filter((option) => option.flight.dir === flight.dir);
             const replacement = (options.find((option) => option.flight.price === flight.price) ?? options[0])?.flight;
@@ -437,20 +437,15 @@ export function ReviewScreen({ state, dispatch, send, error }: {
 }) {
   const { trip } = state;
   const returned = trip.status === 'returned';
-  const replacement = state.history.slice().reverse().find((event) => event.type === 'pickAlternative'
-    && event.before?.status === 'draft' && event.before.flightOut?.id !== event.after.flightOut?.id
-    && event.after.flightOut?.id === trip.flightOut?.id);
   return <main className={"container review-screen" + (returned ? " returned-review" : "")}>
     <TripHeading trip={trip} title={returned ? 'Заявку вернули с комментарием' : 'Проверьте и отправьте'} step={3} crumb="Проверка"
       subtitle={returned ? 'Остальное согласовано, поменять нужно только отель' : undefined} />
     <div className="columns booking-columns"><div className="stack">
       {returned && <Notification tone="info" title="Ирина вернула заявку" action={<Link className="button secondary small" to="/hotels?return=1">Заменить отель</Link>}>«{trip.returned?.text}»</Notification>}
       <section className="card stack review-itinerary"><h2>Что в поездке</h2><Tickets trip={trip} />
-        {replacement?.before?.flightOut && trip.flightOut &&
-          <FlightAvailability trip={trip} flight={replacement.before.flightOut} replacement={trip.flightOut} selected />}
         <div className="card-heading"><IconTile name="hotel" /><div><h2>{trip.hotel?.name ?? 'Без отеля'}</h2>
           <small>{trip.hotel ? nightsLabel(trip.limits.nights) + (trip.hotel.minutesToOffice ? ', ' + trip.hotel.minutesToOffice + ' минут пешком до встречи' : '') : noHotelText(trip)}</small></div>
-          {trip.hotel && <strong>{rub(trip.totals.hotel)}</strong>}</div>
+          {trip.hotel && <strong className="itinerary-row-price">{rub(trip.totals.hotel)}</strong>}</div>
         <Allowances trip={trip} inline />
       </section>
       <section className="card stack"><h2>Что будет дальше</h2><ol className="timeline">

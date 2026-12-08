@@ -7,7 +7,7 @@ import { demoNow, displayFlightNumber } from '../domain/demo-data';
 import { calculateCosts, calculateLimits, localDateTime, nightsBetween } from '../domain/policy';
 import type { ChangeRequest, Message, PendingDecision, Trip, TripState } from '../domain/types';
 import { tripLabels } from './journey';
-import { cityOf, localClock, MoneyTotal, noHotelText, perDiemCaption, tripDates, type Dispatch } from './trips-ui';
+import { cityOf, localClock, TripSummaryTotal, noHotelText, perDiemCaption, tripDates, type Dispatch } from './trips-ui';
 
 function flightDate(at: string, zone: string) {
   const local = localDateTime(at, zone);
@@ -28,7 +28,7 @@ function CostRow({ icon, title, caption, amount, warning }: {
 }) {
   return <div className="detail-row thread-cost-row"><IconTile name={icon} />
     <div><strong>{title}</strong>{caption && <small>{caption}</small>}</div>
-    {amount !== undefined && <span className={warning ? 'thread-over' : undefined}>{rub(amount)}</span>}
+    {amount !== undefined && <span className={warning ? 'thread-row-price thread-over' : 'thread-row-price'}>{rub(amount)}</span>}
   </div>;
 }
 
@@ -48,7 +48,7 @@ function RequestCard({ trip, corrected, time, title, subtitle, alert, actions, o
         <CostRow icon="hotel" title="Отель" caption={trip.hotel ? [trip.hotel.name, nightsLabel(trip.limits.nights), trip.hotel.minutesToOffice && trip.hotel.minutesToOffice + ' минут до офиса'].filter(Boolean).join(', ') : noHotelText(trip) ?? 'Без отеля'} amount={trip.hotel ? trip.totals.hotel : undefined} warning={trip.totals.overHotel > 0} />
         <CostRow icon="wallet" title="Суточные" caption={perDiemCaption(trip)} />
       </div>
-      <MoneyTotal trip={trip} />
+      <TripSummaryTotal total={trip.totals.total} />
       {alert ?? (trip.zone === 'in' ? <Notification tone="success" title="Всё в лимите, решение одной кнопкой">
         Билеты {rub(trip.totals.flights)} из {rub(trip.limits.flights)}{trip.hotel ? ' · отель ' + rub(trip.totals.hotel) + ' из ' + rub(trip.limits.hotel) : ''}
       </Notification> : <Notification tone="warning" title={(trip.totals.overHotel ? 'Отель выше лимита на ' : 'Билеты выше лимита на ') + rub(trip.totals.overHotel || trip.totals.overFlights)}>{trip.overLimitReason ? '«' + trip.overLimitReason + '»' : null}</Notification>)}
