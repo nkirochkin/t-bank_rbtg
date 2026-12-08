@@ -32,14 +32,14 @@ function CostRow({ icon, title, caption, amount, warning }: {
   </div>;
 }
 
-function RequestCard({ trip, corrected, time, title, subtitle, alert, actions }: {
-  trip: Trip; corrected?: boolean; time: string; title?: string; subtitle?: string; alert?: ReactNode; actions?: ReactNode;
+function RequestCard({ trip, corrected, time, title, subtitle, alert, actions, own = false }: {
+  trip: Trip; corrected?: boolean; time: string; title?: string; subtitle?: string; alert?: ReactNode; actions?: ReactNode; own?: boolean;
 }) {
   const flights = [trip.flightOut, trip.flightBack].filter(Boolean).map((flight) => flight?.id.match(/^([A-Z]+)(\d+)/)?.slice(1).join(' ')).filter(Boolean);
-  return <article className="card workflow-request">
+  return <article className={'card workflow-request' + (own ? ' outgoing' : '')}>
     <RouteArt trip={trip} />
     <div className="workflow-request-body">
-      <header className="thread-card-head"><img src="/art/avatar.jpg" alt="" /><div><h2>{title ?? 'Антон Мекрюгоров просит согласовать'}</h2>
+      <header className="thread-card-head">{!own && <img src="/art/avatar.jpg" alt="" />}<div><h2>{title ?? (own ? 'Вы отправили заявку' : 'Антон Мекрюгоров просит согласовать')}</h2>
         <p>{subtitle ?? trip.form.purpose + ', ' + tripDates(trip)}</p>
         {corrected && <Badge tone="info">Исправлено: отель</Badge>}
       </div><small>{time}</small></header>
@@ -108,7 +108,7 @@ function ThreadMessage({ message, base, manager, actions }: { message: Message; 
   const time = messageTime(message);
   if (message.kind === 'trip_card') {
     const payload = message.payload as { trip: Trip; corrected?: boolean };
-    return <RequestCard trip={payload.trip} corrected={payload.corrected} actions={manager ? actions : <Badge tone={base.status === 'returned' ? 'warning' : 'neutral'}>{tripLabels[base.status]}</Badge>} time={time} />;
+    return <RequestCard trip={payload.trip} corrected={payload.corrected} own={!manager} actions={manager ? actions : <Badge tone={base.status === 'returned' ? 'warning' : 'neutral'}>{tripLabels[base.status]}</Badge>} time={time} />;
   }
   if (message.kind === 'price_diff_card') {
     return <PriceCard price={message.payload as Extract<PendingDecision, { kind: 'approve_price_diff' }>} base={base} actions={actions} time={time} />;
