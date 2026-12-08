@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { Header } from './components/ui';
-import { autoApprovalDelayMs, catalogForDates, createDemoTrip, dateChangeSurcharge, demoNow, scenarioSeeds, users } from './domain/demo-data';
+import { autoApprovalDelayMs, catalogForDates, createDemoTrip, dateChangeSurcharge, demoNow, morningFlightAlternatives, scenarioSeeds, users } from './domain/demo-data';
 import { calculateCosts } from './domain/policy';
 import { loadVersioned, storeVersioned } from './domain/store';
 import { applyAction, buildTrip, type Action, type Result } from './domain/trip';
@@ -165,7 +165,8 @@ export function App() {
     try {
       const updated = runStep(target.step, trip, built);
       const next = updated ? { ...current, id: updated.trip.id, trips: current.trips.some(({ trip }) => trip.id === updated.trip.id) ? current.trips.map((item) => item.trip.id === updated.trip.id ? updated : item) : [...current.trips, updated] } : current;
-      jump(target.scenario, target.index + 1, next);
+      const skipReplacement = target.step.priceStage === 'updated' && !updated?.trip.alternatives?.length;
+      jump(target.scenario, target.index + (skipReplacement ? 2 : 1), next);
     } catch {
       jump(target.scenario, target.index + 1);
     }
@@ -341,8 +342,10 @@ export function App() {
 
   function refreshOptions() {
     if (guide) { advance(); return; }
-    const alt = prices.alternatives.map((option) => ({ ...option, form: trip!.form }));
-    dispatch({ type: 'submit', alternatives: alt });
+    if (!trip) return;
+    const alternatives = morningFlightAlternatives(trip);
+    if (!alternatives.length) { go('/review'); return; }
+    dispatch({ type: 'submit', alternatives });
     commit((before) => ({ ...before, priceStage: 'replacement' }));
   }
 

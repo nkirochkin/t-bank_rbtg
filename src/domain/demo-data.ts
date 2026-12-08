@@ -1,6 +1,6 @@
-import { localDateTime } from './policy.ts';
+import { flightWindows, localDateTime } from './policy.ts';
 import { buildTrip, type Catalog } from './trip.ts';
-import type { Flight, Grade, Hotel, NoHotelReason, TripForm } from './types.ts';
+import type { Flight, Grade, Hotel, Itinerary, NoHotelReason, TripForm } from './types.ts';
 
 export const autoApprovalDelayMs = 12_000;
 export const airline = 'Аэрофлот';
@@ -133,6 +133,26 @@ const movedTrip = {
   flightOut: shiftFlight(out), flightBack: shiftFlight(back, dateChangeSurcharge),
 };
 
+const morningReplacements = [
+  flight('kazan-out-0755', 'out', kazan, '2026-12-02T07:55:00+03:00', '2026-12-02T09:30:00+03:00', 6500),
+  { ...alternativeOut, price: 6600 },
+  flight('kazan-out-0810', 'out', kazan, '2026-12-02T08:10:00+03:00', '2026-12-02T09:45:00+03:00', 6700),
+];
+
+export function morningFlightAlternatives({ form, flightOut, flightBack, hotel }: Itinerary): Itinerary[] {
+  const city = demoCatalog.cities.find(({ id }) => id === form.cityId);
+  if (!city || city.id !== 'kazan' || !flightOut || !flightBack) return [];
+  const departure = localDateTime(flightOut.departAt, 'Europe/Moscow');
+  const { day, latestArrival } = flightWindows(form, city);
+  if (departure.slice(0, 10) !== day || departure.slice(11) >= '12:00') return [];
+  const offset = Date.parse(day) - Date.parse(defaultForm.meetingAt.slice(0, 10));
+  const shift = (date: string) => new Date(Date.parse(date) + offset).toISOString();
+  return morningReplacements
+    .map((option) => ({ ...option, id: option.id + '-' + day, departAt: shift(option.departAt), arriveAt: shift(option.arriveAt) }))
+    .filter((option) => Date.parse(option.departAt) !== Date.parse(flightOut.departAt) && Date.parse(option.arriveAt) <= latestArrival)
+    .map((option) => ({ form, flightOut: option, flightBack, hotel }));
+}
+
 export const scenarioSeeds = {
   'in-limit': {},
   'over-limit': { hotelId: 'suleiman' },
@@ -143,7 +163,7 @@ export const scenarioSeeds = {
   'price-increased': { quoteAtPurchase: quoteUnderTenPercent },
   'no-hotel': { removeHotel: true },
   'add-hotel': { removeHotel: true, hotelId: 'azimut' },
-  'check-prices': { quoteAtSubmit, alternatives: [{ ...original, flightOut: { ...alternativeOut, price: 6600 } }] },
+  'check-prices': { quoteAtSubmit, alternatives: morningFlightAlternatives(original) },
   'approve-price-diff': { quoteAtPurchase: quoteAboveTenPercent, alternatives: [{ ...original, hotel: replacementHotel }] },
   'booking-changed': { alternatives: [{ ...original, hotel: suvar }, { ...original, hotel: replacementHotel }] },
 } as const;

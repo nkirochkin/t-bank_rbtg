@@ -1,4 +1,4 @@
-import { azimut, catalogForDates, createDemoTrip, demoCatalog, demoNow, scenarioSeeds } from '../domain/demo-data.ts';
+import { azimut, catalogForDates, createDemoTrip, demoCatalog, demoNow, morningFlightAlternatives, scenarioSeeds } from '../domain/demo-data.ts';
 import { applyAction, type Action } from '../domain/trip.ts';
 import type { Actor, TripState } from '../domain/types.ts';
 
@@ -125,7 +125,13 @@ export function scenarioEventTime(type: Action['type'], previousAt = demoNow) {
 export function runStep(step: Step, state?: TripState, built?: TripState): TripState | undefined {
   let next = step.build ? built ?? createDemoTrip() : state;
   if (!next) return next;
-  for (const [action, actor = 'anton'] of step.commands ?? []) {
+  for (const [command, actor = 'anton'] of step.commands ?? []) {
+    let action = command;
+    if (step.priceStage === 'updated' && command.type === 'submit') {
+      const alternatives = morningFlightAlternatives(next.trip);
+      if (!alternatives.length) continue;
+      action = { ...command, alternatives };
+    }
     const result = applyAction(next, action, { actor, at: scenarioEventTime(action.type, next.history.at(-1)?.at), catalog: catalogForDates(next.trip.form) });
     if (!result.ok && result.code !== 'OPTION_GONE') {
       throw new Error(action.type + ': ' + result.code);
