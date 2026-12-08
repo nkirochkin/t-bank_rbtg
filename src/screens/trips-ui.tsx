@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom';
 import { Badge, Banner, Breadcrumbs, Button, ButtonLink, Chip, Disclosure, Icon, IconTile, Modal, Notification, Progress, TripTotal } from '../components/ui';
 import { dateLabel, daysLabel, formatRange, nightsLabel } from '../data/calendar';
 import { hotels as mapHotels, rub } from '../data/trip';
-import { airline, catalogForDates, demoCatalog, noHotelLabels } from '../domain/demo-data';
-import { localDateTime } from '../domain/policy';
+import { airline, catalogForDates, demoCatalog, displayFlightNumber, noHotelLabels } from '../domain/demo-data';
+import { flightWindows, localDateTime } from '../domain/policy';
 import { canResubmit, type Action, type Result } from '../domain/trip';
 import type { Step } from '../demo/scenarios';
 import type { Flight, Hotel, NoHotelReason, Trip, TripState } from '../domain/types';
@@ -54,9 +54,10 @@ export function Ticket({ flight, trip, onSelect, selected = false }: {
   const direction = flight.dir === 'out' ? 'Билет туда' : 'Билет обратно';
   const dateText = dateLabel(date, { weekday: 'short', day: 'numeric', month: 'short' });
   const price = rub(flight.price);
+  const number = displayFlightNumber(flight);
   return <article className={'workflow-ticket' + (selected ? ' workflow-ticket-selected' : '')} aria-label={onSelect ? undefined : direction}>
     <div className="workflow-ticket-main">
-      <div className="workflow-ticket-label"><span><img className="workflow-carrier-logo" src="/icons/aeroflot.png" alt="" />{airline}</span><small>{flight.id.startsWith('SU1190') ? 'SU 1190 · ' : ''}эконом</small></div>
+      <div className="workflow-ticket-label"><span><img className="workflow-carrier-logo" src="/icons/aeroflot.png" alt="" />{airline}</span><small>{number} · эконом</small></div>
       <div className="workflow-ticket-route">
         <div><strong>{localClock(flight.departAt, fromZone)}</strong><small>{flight.from}</small></div>
         <div className="workflow-ticket-duration"><small>{Math.floor(duration / 60)} ч {duration % 60} мин</small><span /></div>
@@ -65,13 +66,35 @@ export function Ticket({ flight, trip, onSelect, selected = false }: {
     </div>
     <div className="workflow-ticket-stub"><small>{dateText}</small><strong>{price}</strong></div>
     {onSelect && <button className="workflow-ticket-hit" type="button" onClick={onSelect}
-      aria-label={direction + ', ' + dateText + ', ' + flight.from + ' ' + localClock(flight.departAt, fromZone)
+      aria-label={direction + ', ' + number + ', эконом, ' + dateText + ', ' + flight.from + ' ' + localClock(flight.departAt, fromZone)
         + ' — ' + flight.to + ' ' + localClock(flight.arriveAt, toZone) + ', ' + price + (selected ? ', текущий рейс' : '')} />}
   </article>;
 }
 
 export function Tickets({ trip }: { trip: Trip }) {
   return <div className="stack">{[trip.flightOut, trip.flightBack].map((flight) => flight && <Ticket key={flight.id} flight={flight} trip={trip} />)}</div>;
+}
+
+export function flightReplacementText(trip: Trip, before: Flight, after: Flight, selected: boolean) {
+  const city = cityOf(trip);
+  const departureZone = after.dir === 'out' ? 'Europe/Moscow' : city.timeZone;
+  const arrivalZone = after.dir === 'out' ? city.timeZone : 'Europe/Moscow';
+  const date = localDateTime(after.departAt, departureZone).slice(0, 10);
+  const sameDay = localDateTime(before.departAt, departureZone).startsWith(date);
+  const when = sameDay ? 'в тот же день' : dateLabel(date, { day: 'numeric', month: 'long' });
+  const price = before.price === after.price ? 'Цена та же.' : 'Новая цена — ' + rub(after.price) + '.';
+  const clearsMeeting = after.dir === 'out' && Date.parse(after.arriveAt) <= flightWindows(trip.form, city).latestArrival;
+  const meetingText = clearsMeeting ? ', к встрече в ' + localClock(trip.form.meetingAt, city.timeZone) + ' успеваете' : '';
+  return (selected ? 'Подставили ' : 'Есть ') + displayFlightNumber(after) + ' ' + when
+    + ': прилёт в ' + localClock(after.arriveAt, arrivalZone) + meetingText + '. ' + price;
+}
+
+function FlightAvailability({ trip, flight, replacement, selected = false }: {
+  trip: Trip; flight: Flight; replacement: Flight; selected?: boolean;
+}) {
+  return <Notification tone={selected ? 'info' : 'warning'} title={'Билеты на рейс ' + displayFlightNumber(flight) + ' закончились'}>
+    {flightReplacementText(trip, flight, replacement, selected)}{!selected && ' Нажмите «Заменить», чтобы выбрать рейс.'}
+  </Notification>;
 }
 
 function AppLimit({ title, value, max }: { title: string; value: number; max: number }) {
@@ -259,13 +282,13 @@ export function Selection({ state, dispatch, openReview, checkPrice, phase, guid
         {phase === 'updated' && <Notification tone="info" title="Цена изменилась">Отель подорожал на {rub(trip.totals.booking - (trip.previousBooking ?? trip.totals.booking))}, но всё ещё в лимите</Notification>}
         <section className="card stack">
           <div className="card-heading"><IconTile name="plane" /><h2>Перелёты</h2><strong>{rub(trip.totals.flights)}</strong></div>
-          <div className="stack">{bookedFlights.map((flight) => <Fragment key={flight.id}>
-            <Ticket flight={flight} trip={trip} />
-            {replacementFlights.some((option) => option.flight.dir === flight.dir) &&
-              <Notification tone="warning" title={'Рейс ' + localClock(flight.departAt) + ' закончился'}>
-                Нажмите «Заменить», чтобы выбрать другой рейс
-              </Notification>}
-          </Fragment>)}</div>
+          <div className="stack">{bookedFlights.map((flight) => {
+            const options = replacementFlights.filter((option) => option.flight.dir === flight.dir);
+            const replacement = (options.find((option) => option.flight.price === flight.price) ?? options[0])?.flight;
+            return <Fragment key={flight.id}><Ticket flight={flight} trip={trip} />
+              {replacement && <FlightAvailability trip={trip} flight={flight} replacement={replacement} />}
+            </Fragment>;
+          })}</div>
           <div className="workflow-card-foot"><small>Прилёт к встрече, вылет после окончания</small><Button small tone="secondary" onClick={() => setModal('flight')}>Заменить</Button></div>
         </section>
         {!flightGone && <Alternatives trip={trip} dispatch={dispatch} />}
@@ -409,12 +432,17 @@ export function ReviewScreen({ state, dispatch, send, error }: {
 }) {
   const { trip } = state;
   const returned = trip.status === 'returned';
+  const replacement = state.history.slice().reverse().find((event) => event.type === 'pickAlternative'
+    && event.before?.status === 'draft' && event.before.flightOut?.id !== event.after.flightOut?.id
+    && event.after.flightOut?.id === trip.flightOut?.id);
   return <main className={"container review-screen" + (returned ? " returned-review" : "")}>
     <TripHeading trip={trip} title={returned ? 'Заявку вернули с комментарием' : 'Проверьте и отправьте'} step={3} crumb="Проверка"
       subtitle={returned ? 'Остальное согласовано, поменять нужно только отель' : undefined} />
     <div className="columns booking-columns"><div className="stack">
       {returned && <Notification tone="info" title="Ирина вернула заявку" action={<Link className="button secondary small" to="/hotels?return=1">Заменить отель</Link>}>«{trip.returned?.text}»</Notification>}
       <section className="card stack review-itinerary"><h2>Что в поездке</h2><Tickets trip={trip} />
+        {replacement?.before?.flightOut && trip.flightOut &&
+          <FlightAvailability trip={trip} flight={replacement.before.flightOut} replacement={trip.flightOut} selected />}
         <div className="card-heading"><IconTile name="hotel" /><div><h2>{trip.hotel?.name ?? 'Без отеля'}</h2>
           <small>{trip.hotel ? nightsLabel(trip.limits.nights) + (trip.hotel.minutesToOffice ? ', ' + trip.hotel.minutesToOffice + ' минут пешком до встречи' : '') : noHotelText(trip)}</small></div>
           {trip.hotel && <strong>{rub(trip.totals.hotel)}</strong>}</div>

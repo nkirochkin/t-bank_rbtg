@@ -25,6 +25,7 @@ export type Flight = {
   departAt: string;
   arriveAt: string;
   carrier?: string;
+  number?: string;
   price: number;
   seatsLeft: number;
 };

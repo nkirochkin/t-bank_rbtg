@@ -5,9 +5,9 @@ import { Badge, Banner, Breadcrumbs, Button, ButtonLink, Chip, Disclosure, Icon,
 import { DatePicker } from '../components/DatePicker';
 import { nightsLabel } from '../data/calendar';
 import { rub } from '../data/trip';
-import { dateChangeFee, pastTrips } from '../domain/demo-data';
+import { dateChangeFee, displayFlightNumber, pastTrips } from '../domain/demo-data';
 import type { Itinerary, Trip, TripState } from '../domain/types';
-import { Alternatives, cityOf, EmployeeTripTotal, localClock, MoneyTotal, perDiemCaption, ReadyHotel, Tickets, tripDates, tripRange, type Dispatch } from './trips-ui';
+import { Alternatives, cityOf, EmployeeTripTotal, flightReplacementText, localClock, MoneyTotal, perDiemCaption, ReadyHotel, Tickets, tripDates, tripRange, type Dispatch } from './trips-ui';
 
 export const tripLabels: Record<Trip['status'], string> = {
   draft: 'Черновик', pending_approval: 'На согласовании', returned: 'Вернула', approved: 'Согласована',
@@ -146,12 +146,12 @@ export function Journey({ state, dispatch, openChange, openReview, startTrip, wi
       </div>
       <aside className={'stack' + (editingDates ? ' journey-date-aside' : '')}>
         {replacedFlight && trip.flightOut ? <>
-          <Banner image="flight-replaced" title="Рейс заменили" caption={'Вылет ' + tripDates(trip).split('–')[0] + ' в ' + localClock(trip.flightOut.departAt) + ', цена та же'} light />
+          <Banner image="flight-replaced" title="Рейс заменили" caption={'Вылет ' + tripDates(trip).split('–')[0] + ' в ' + localClock(trip.flightOut.departAt) + (replacedFlight.price === trip.flightOut.price ? ', цена та же' : '')} light />
           <section className="card stack">
-            <h2>Рейс {localClock(replacedFlight.departAt)} отменили</h2>
+            <h2>Рейс {displayFlightNumber(replacedFlight)} отменили</h2>
             <div className="summary-line"><span>Было</span><strong>{flightTime(replacedFlight)}</strong></div>
             <div className="summary-line"><span>Стало</span><strong>{flightTime(trip.flightOut)}</strong></div>
-            <small>Подобрали ближайший рейс к встрече на согласованных условиях.</small>
+            <small>{flightReplacementText(trip, replacedFlight, trip.flightOut, true)}</small>
           </section>
         </> : <div className="journey-crossfade"><AnimatePresence initial={false}>
           <motion.div key={title + caption} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .24 }}>

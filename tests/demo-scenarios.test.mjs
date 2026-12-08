@@ -29,6 +29,9 @@ test('direct links restore intermediate states for both roles', () => {
   assert.equal(priceCheck.alternatives.length, 3);
   assert.ok(priceCheck.alternatives.every((option) => option.flightBack === priceCheck.flightBack && option.hotel === priceCheck.hotel));
   assert.equal(new Set(priceCheck.alternatives.map((option) => option.flightOut.departAt)).size, 3);
+  assert.deepEqual(priceCheck.alternatives.map((option) => option.flightOut.number), ['SU 1192', 'SU 1194', 'SU 1196']);
+  assert.equal(priceCheck.alternatives[1].flightOut.price, priceCheck.flightOut.price);
+  assert.equal(priceCheck.flightBack.number, 'SU 1191');
   assert.equal(replay(scenario('approve-price-diff'), 2).trip.pending.kind, 'approve_price_diff');
   assert.equal(replay(scenario('replace-hotel'), 3).trip.pending.kind, 'approve_change');
 });
