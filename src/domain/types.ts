@@ -41,6 +41,7 @@ export type Hotel = {
   pricePerNight: number;
   photos: string[];
   supplierUrl?: string;
+  supplierReviewsUrl?: string;
   available: boolean;
 };
 

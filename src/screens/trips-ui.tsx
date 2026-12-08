@@ -128,22 +128,37 @@ export function ReadyHotel({ trip, remove, travelling = false }: { trip: Trip; r
   const photos = hotelPhotos(hotel);
   const info = hotelInfo[hotel.id];
   const secondaryPhoto = photos.length > 1 ? 1 : 0;
+  const listing = travelling ? undefined : demoCatalog.hotels.find(({ id }) => id === hotel.id);
+  const tags = !travelling && hotel.id === 'azimut' ? ['Завтрак', 'Wi-Fi', 'Фитнес', 'Поздний выезд'] : info?.tags;
   return <section className="card workflow-ready-hotel">
     {photos.length > 0 && <div className="workflow-gallery">
       <button type="button" className="workflow-gallery-main" aria-label="Открыть фотографии отеля" onClick={() => setPhoto(0)}><img src={photos[0].preview} alt={hotel.name} /></button>
       <button type="button" onClick={() => setPhoto(secondaryPhoto)} aria-label={secondaryPhoto ? "Ещё фото" : "Фото отеля"}><img src={photos[secondaryPhoto].preview} alt="" /><span>{secondaryPhoto ? "+" + (photos.length - 1) + " фото" : "Фото"}</span></button>
-      <button type="button" onClick={() => setMapOpen(true)}><img src="/art/map.jpg" alt="" /><span>На карте</span></button>
+      <button type="button" onClick={() => setMapOpen(true)}><img src="/art/map.jpg" alt="" />{!travelling && <Icon name="pin" className="workflow-hotel-map-pin" />}<span>На карте</span></button>
     </div>}
-    <div className="workflow-hotel-title"><div><h2>{hotel.name} {hotel.stars && <span className="stars">{'★'.repeat(hotel.stars)}</span>}
-      {hotel.supplierUrl && <a href={hotel.supplierUrl} target="_blank" rel="noreferrer" aria-label="Страница отеля"> ↗</a>}</h2>
-      <div className="hotel-rating">{hotel.rating && <Badge tone="success">★ {String(hotel.rating).replace('.', ',')}</Badge>} {info && <small>{info.reviews}</small>}</div>
-      {hotel.address && <p><Icon name="pin" /> {hotel.address}</p>}
-      <div className="chips">{info?.tags.map((tag) => <span className="tag" key={tag}>{tag}</span>)}</div>
+    <div className="workflow-hotel-title"><div>
+      <h2>{hotel.name}
+        {listing?.supplierUrl && <a className="workflow-hotel-external" href={listing.supplierUrl} target="_blank" rel="noopener noreferrer" aria-label={'Страница отеля «' + hotel.name + '»'}><Icon name="hotel-external-link" /></a>}
+        {hotel.stars && <span className="stars">{'★'.repeat(hotel.stars)}</span>}
+      </h2>
+      <div className="hotel-rating">{hotel.rating && <Badge tone="success">★ {String(hotel.rating).replace('.', ',')}</Badge>}
+        {info && (listing?.supplierReviewsUrl
+          ? <a href={listing.supplierReviewsUrl} target="_blank" rel="noopener noreferrer">{info.reviews}</a>
+          : <small>{info.reviews}</small>)}
+      </div>
+      {hotel.address && <p className="workflow-hotel-address"><Icon name="pin" />{hotel.address}</p>}
+      <div className="chips">{tags?.map((tag) => <span className="tag" key={tag}>{tag}</span>)}</div>
     </div><div className="workflow-hotel-price"><strong>{rub(trip.totals.hotel)}</strong><small>{rub(hotel.pricePerNight)} за ночь · {nightsLabel(trip.limits.nights)}</small>
       <Badge tone={trip.totals.overHotel ? 'warning' : 'success'}>{trip.totals.overHotel ? '+' + Math.round(100 * trip.totals.overHotel / trip.limits.hotel) + '% к лимиту' : 'В лимите'}</Badge>
     </div></div>
-    <div className="workflow-hotel-foot"><div>{hotel.id === 'azimut' && <small>Заезд с 14:00, выезд до 12:00</small>}{hotel.minutesToOffice && <small>{hotel.minutesToOffice} мин. до офиса</small>}</div>
-      <div className="actions">{remove && <Button tone="secondary" small onClick={remove}>Отель не нужен</Button>}{travelling && <Button tone="secondary" small onClick={() => setMapOpen(true)}>Маршрут</Button>}<ButtonLink to={travelling ? "/hotels?change=1" : "/hotels"}>Заменить</ButtonLink></div></div>
+    <div className="workflow-hotel-foot"><div className="workflow-hotel-facts">
+      {hotel.id === 'azimut' && <small>{!travelling && <Icon name="hotel-clock" />}Заезд с 14:00, выезд до 12:00</small>}
+      {hotel.minutesToOffice && <small>{!travelling && <Icon name="hotel-walk" />}{hotel.minutesToOffice} мин. до офиса</small>}
+    </div><div className="actions">
+      {remove && <Button tone="secondary" small onClick={remove}>Отель не нужен</Button>}
+      {travelling && <Button tone="secondary" small onClick={() => setMapOpen(true)}>Маршрут</Button>}
+      {travelling ? <ButtonLink to="/hotels?change=1">Заменить</ButtonLink> : <Link className="button secondary small" to="/hotels">Заменить</Link>}
+    </div></div>
     {mapOpen && <HotelMapDialog hotel={hotel} onClose={() => setMapOpen(false)} />}
     {photo !== undefined && <HotelGallery hotel={hotel} start={photo} reviews={info?.reviews} onClose={() => setPhoto(undefined)} />}
   </section>;

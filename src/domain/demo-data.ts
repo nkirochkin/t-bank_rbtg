@@ -43,6 +43,8 @@ function hotel(cityId: string, id: string, name: string, pricePerNight: number, 
 export const azimut = hotel('kazan', 'azimut', 'Azimut Бауман', 4800, {
   stars: 4, rating: 4.7, breakfast: true, address: 'Казань, ул. Право-Булачная, 43/1',
   minutesToOffice: 16, photos: ['/art/azimut.jpg'],
+  supplierUrl: 'https://travel.yandex.ru/hotels/kazan/gostinitsa-ibis-kazan-hotel-ibis-kazan/',
+  supplierReviewsUrl: 'https://travel.yandex.ru/hotels/~permalink/34617159860/reviews/',
 });
 
 export const demoCatalog: Catalog = {
@@ -64,9 +66,15 @@ export const demoCatalog: Catalog = {
   ],
   hotels: [
     azimut,
-    hotel('kazan', 'suvar', 'Suvar Studio', 4900, { rating: 4.6, address: 'Салимжанова, 12', minutesToOffice: 11, photos: ['/art/suvar.jpg'] }),
-    hotel('kazan', 'tatarstan', 'Татарстан', 3900, { stars: 3, rating: 4.2, address: 'Пушкина, 4', minutesToOffice: 18, photos: ['/art/tatarstan.jpg'] }),
-    hotel('kazan', 'suleiman', 'Сулейман Палас', 6000, { stars: 4, rating: 4.8, breakfast: true, minutesToOffice: 5, photos: ['/art/suleiman.jpg'] }),
+    hotel('kazan', 'suvar', 'Suvar Studio', 4900, { rating: 4.6, address: 'Салимжанова, 12', minutesToOffice: 11, photos: ['/art/suvar.jpg'],
+      supplierUrl: 'https://ostrovok.ru/hotel/russia/kazan/mid9994980/suvar_kazan_studio_center/',
+      supplierReviewsUrl: 'https://ostrovok.ru/hotel/russia/kazan/mid9994980/suvar_kazan_studio_center/#hotel-reviews-select' }),
+    hotel('kazan', 'tatarstan', 'Татарстан', 3900, { stars: 3, rating: 4.2, address: 'Пушкина, 4', minutesToOffice: 18, photos: ['/art/tatarstan.jpg'],
+      supplierUrl: 'https://travel.yandex.ru/hotels/kazan/gostinitsa-tatarstan/',
+      supplierReviewsUrl: 'https://travel.yandex.ru/hotels/~permalink/1348187339/reviews/' }),
+    hotel('kazan', 'suleiman', 'Сулейман Палас', 6000, { stars: 4, rating: 4.8, breakfast: true, address: 'Казань, ул. Петербургская, 55', minutesToOffice: 5, photos: ['/art/suleiman.jpg'],
+      supplierUrl: 'https://ostrovok.ru/hotel/russia/kazan/mid7467363/suleiman_palace_hotel/',
+      supplierReviewsUrl: 'https://ostrovok.ru/hotel/russia/kazan/mid7467363/suleiman_palace_hotel/#hotel-reviews-select' }),
     hotel('tobolsk', 'tobolsk-1', 'Отель в Тобольске', 3700, { breakfast: true }),
     hotel('tobolsk', 'tobolsk-2', 'Гостиница в Тобольске', 3200),
     hotel('novosibirsk', 'novosibirsk-1', 'Отель в Новосибирске', 4800, { breakfast: true }),

@@ -47,6 +47,7 @@ export function HotelMap({ markers, selected, onSelect, inDialog = false }: {
   const select = useRef(onSelect);
   const [zoom, setZoom] = useState(15);
   const [tileError, setTileError] = useState(false);
+  const dialogHotel = inDialog ? hotels.find(({ id }) => id === selected) : undefined;
 
   useEffect(() => { select.current = onSelect; }, [onSelect]);
 
@@ -110,6 +111,12 @@ export function HotelMap({ markers, selected, onSelect, inDialog = false }: {
     }
 
     frame.current = () => {
+      if (dialogHotel) {
+        const bounds = L.geoJSON(dialogHotel.walk.line).getBounds()
+          .extend(office.position).extend(dialogHotel.walk.position);
+        map.fitBounds(bounds, { padding: [48, 48], maxZoom: 17, animate: false });
+        return;
+      }
       const bounds = walkZone.getBounds();
       for (const hotel of hotels) bounds.extend(hotel.walk.position);
       map.fitBounds(bounds, { paddingTopLeft: [40, 35], paddingBottomRight: [40, 53], maxZoom: 16, animate: false });
@@ -128,7 +135,10 @@ export function HotelMap({ markers, selected, onSelect, inDialog = false }: {
       setTileError(true);
     }
 
-    const resize = new ResizeObserver(() => map.invalidateSize({ pan: false, debounceMoveend: true }));
+    const resize = new ResizeObserver(() => {
+      map.invalidateSize({ pan: false, debounceMoveend: true });
+      if (dialogHotel) frame.current?.();
+    });
     resize.observe(element);
     return () => {
       resize.disconnect();
@@ -139,7 +149,7 @@ export function HotelMap({ markers, selected, onSelect, inDialog = false }: {
       frame.current = null;
       route.current = null;
     };
-  }, [inDialog]);
+  }, [inDialog, dialogHotel]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -155,7 +165,7 @@ export function HotelMap({ markers, selected, onSelect, inDialog = false }: {
     const active = markers.find((hotel) => hotel.id === selected);
     route.current?.clearLayers();
     if (active) route.current?.addData(active.walk.line);
-  }, [markers, selected]);
+  }, [markers, selected, dialogHotel, inDialog]);
 
   return <section className="hotel-map" aria-label="Карта отелей рядом с офисом">
     <div ref={surface} className="map-surface" aria-label="Карта Казани. Стрелки перемещают карту, плюс и минус меняют масштаб" />
