@@ -204,7 +204,7 @@ export function App() {
     } else if (target?.step.ms && result.ok && tripId === before.id && state.trip.pending && !result.state.trip.pending) {
       // A manual answer different from the scenario resolves the request and hands off to the live state.
       window.clearTimeout(guidedTimer.current);
-      navigate('/status');
+      navigate(result.state.trip.status === 'returned' ? '/returned' : '/status');
     }
     return result;
   }, [commit, jump, navigate]);
