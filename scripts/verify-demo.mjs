@@ -43,7 +43,7 @@ async function actAsIrina() {
   const role = page.getByRole('button', { name: 'Антон · сценарии и шаги' });
   if (await role.getAttribute('aria-expanded') === 'false') await role.click();
   await button('Сценарии демо').click();
-  await button('Ответить за Ирину').click();
+  await page.getByRole('region', { name: 'Сценарии демо' }).getByRole('button', { name: 'Ответить за Ирину', exact: true }).click();
 }
 async function approve() {
   await actAsIrina();
