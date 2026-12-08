@@ -28,7 +28,7 @@ async function start(scenario) {
     await button('11:00').click();
     await heading('Казань, 2 декабря, к 11:00').waitFor();
   }
-  await button('Собрать поездку').click();
+  await page.getByRole('main').getByRole('button', { name: 'Собрать поездку', exact: true }).click();
   await heading('Собираем поездку').waitFor();
   await heading('Поездка в Казань собрана').waitFor();
 }
@@ -47,7 +47,7 @@ async function actAsIrina() {
 }
 async function approve() {
   await actAsIrina();
-  await button('Согласовать').click();
+  await page.locator('.workflow-thread').getByRole('button', { name: 'Согласовать', exact: true }).click();
   await page.getByText('Поездка согласована', { exact: true }).waitFor();
   await go('/status');
 }
@@ -114,7 +114,7 @@ try {
   await actAsIrina();
   await page.locator('.workflow-request').getByText('Остановлюсь у коллеги', { exact: true }).waitFor();
   assert.match(await page.locator('.workflow-request').innerText(), /15\s600\s₽/u);
-  await button('Согласовать').click();
+  await page.locator('.workflow-thread').getByRole('button', { name: 'Согласовать', exact: true }).click();
   await go('/status');
   await link('Добавить отель').click();
   await page.locator('.hotel-card').filter({ hasText: 'Azimut' }).getByRole('button', { name: 'Выбрать', exact: true }).click();
