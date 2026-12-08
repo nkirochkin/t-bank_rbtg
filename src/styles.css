@@ -126,8 +126,9 @@ progress::-moz-progress-bar { background: var(--yellow); border-radius: 6px; }
 .limit progress::-webkit-progress-bar { background: var(--line); }
 .limit progress::-webkit-progress-value { background: var(--green); }
 .limit progress::-moz-progress-bar { background: var(--green); }
-.limit.over progress::-webkit-progress-value { background: #db8c20; }
-.limit.over progress::-moz-progress-bar { background: #db8c20; }
+.limit.over progress, .limit.over progress::-webkit-progress-bar { background: #fff3e0; }
+.limit.over progress::-webkit-progress-value { background: #a65200; }
+.limit.over progress::-moz-progress-bar { background: #a65200; }
 .columns { display: grid; grid-template-columns: minmax(0, 720px) minmax(0, 376px); align-items: start; gap: 24px; }
 .booking-columns { margin-top: 60px; }
 .status-columns { margin-top: 32px; }

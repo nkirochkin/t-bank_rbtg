@@ -28,6 +28,10 @@ export function searchForm(fields: SearchFields): TripForm {
 function DayPicker({ value, min, onChange }: { value: string; min: string; onChange: (value: string) => void }) {
   const [month, setMonth] = useState((value || (min > '2026-12-01' ? min : '2026-12-01')).slice(0, 7) + '-01');
   const first = shiftDay(month, -((parseDay(month).getUTCDay() + 6) % 7));
+  const last = parseDay(month);
+  last.setUTCMonth(last.getUTCMonth() + 1);
+  last.setUTCDate(0);
+  const weeks = Math.ceil(((parseDay(month).getUTCDay() + 6) % 7 + last.getUTCDate()) / 7);
   function step(delta: number) {
     const next = parseDay(month);
     next.setUTCMonth(next.getUTCMonth() + delta);
@@ -41,11 +45,12 @@ function DayPicker({ value, min, onChange }: { value: string; min: string; onCha
     </div>
     <div className="calendar-grid" role="grid" aria-label="Календарь">
       <div role="row">{['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((day) => <span role="columnheader" key={day}>{day}</span>)}</div>
-      {Array.from({ length: 6 }, (_, week) => <div role="row" key={week}>
+      {Array.from({ length: weeks }, (_, week) => <div role="row" key={week}>
         {Array.from({ length: 7 }, (_, index) => {
           const day = shiftDay(first, week * 7 + index);
+          if (day.slice(0, 7) !== month.slice(0, 7)) return <div key={day} role="gridcell" aria-disabled="true" />;
           return <div key={day} role="gridcell" aria-selected={day === value}>
-            <button type="button" disabled={day < min} className={day === value ? 'calendar-edge' : day.slice(0, 7) !== month.slice(0, 7) ? 'calendar-outside' : undefined}
+            <button type="button" disabled={day < min} className={day === value ? 'calendar-edge' : undefined}
               aria-label={dateLabel(day, { day: 'numeric', month: 'long', year: 'numeric' })} onClick={() => onChange(day)}>{Number(day.slice(-2))}</button>
           </div>;
         })}
@@ -100,7 +105,9 @@ export function SearchHero({ fields, onChange, onSubmit, leaving, error }: {
     const visible = open === key || key === 'date' && open === 'time';
     return <div className="live-search-control">
       <button type="button" className="live-field" aria-expanded={visible} onClick={() => visible ? setOpen(undefined) : show(key)}>
-        <Icon name={icon} /><span><small>{title}</small><span className={!value ? 'placeholder' : undefined}>{value || (key === 'date' ? 'Дата и время' : key === 'back' ? 'Дата' : 'Выберите')}</span></span>
+        {icon === 'calendar' && <span className="hero-field-icon hero-calendar-icon" aria-hidden="true" />}
+        <span><small>{title}</small><span className="live-field-value"><span className={!value ? 'placeholder' : undefined}>{value || (key === 'date' ? 'Дата и время' : key === 'back' ? 'Дата' : 'Выберите')}</span>
+          {icon === 'chevron' && <i className="hero-field-icon hero-chevron-icon" aria-hidden="true" />}</span></span>
       </button>
       {visible && <div className="live-popover">{children}</div>}
     </div>;
@@ -129,7 +136,7 @@ export function SearchHero({ fields, onChange, onSubmit, leaving, error }: {
       <form className="live-search" onSubmit={submit}>
         <div className="live-search-control">
           <label className="live-field" data-open={open === 'cityId'}>
-            <Icon name="pin" /><span><small>Куда</small><input ref={cityInput} value={open === 'cityId' ? query : city?.name ?? ''} placeholder="Город"
+            <span className="hero-field-icon hero-pin-icon" aria-hidden="true" /><span><small>Куда</small><input ref={cityInput} value={open === 'cityId' ? query : city?.name ?? ''} placeholder="Город"
               role="combobox" aria-label="Куда" aria-expanded={open === 'cityId'} aria-controls={open === 'cityId' ? cityList : undefined}
               aria-activedescendant={open === 'cityId' && options[highlight] ? cityList + '-' + highlight : undefined}
               onFocus={() => { setOpen('cityId'); setQuery(''); setHighlight(0); }}
@@ -152,9 +159,9 @@ export function SearchHero({ fields, onChange, onSubmit, leaving, error }: {
           <DayPicker value={fields.date} min={minDate} onChange={(date) => {
             patch({ date, time: '', back: '' }); show('time');
           }} />
-          {fields.date && <div ref={timeButtons} className="live-times"><small>К скольки?</small><div className="chips">
-            {times.map((time) => <Chip key={time} selected={fields.time === time} onClick={() => selectTime(time)}>{time}</Chip>)}
-          </div></div>}
+          <div ref={timeButtons} className="live-times"><small>Быть на месте к</small><div className="chips">
+            {times.map((time) => <Chip key={time} selected={fields.time === time} disabled={!fields.date} onClick={() => selectTime(time)}>{time}</Chip>)}
+          </div></div>
         </>)}
         {field('back', 'Обратно', fields.back ? short(fields.back) + ', вечером' : '', 'calendar',
           <DayPicker value={fields.back} min={fields.date || minDate} onChange={(back) => { patch({ back }); setOpen(undefined); }} />)}
@@ -163,7 +170,7 @@ export function SearchHero({ fields, onChange, onSubmit, leaving, error }: {
         <Button type="submit" disabled={leaving}>Собрать поездку</Button>
       </form>
       {error && <p role="alert" className="field-error">{error}</p>}
-      {limits && <div className="live-limit"><Icon name="wallet" />Лимит на поездку до {rub(limits.total)}<span>·</span><small>Согласует Ирина Соколова, обычно за 3 часа</small></div>}
+      {limits && !open && <div className="live-limit"><Icon name="wallet" />Лимит на поездку до {rub(limits.total)}<span>·</span><small>Согласует Ирина Соколова, обычно за 3 часа</small></div>}
     </div>
   </main>;
 }

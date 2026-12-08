@@ -103,7 +103,7 @@
 .workflow-thread-search input { border: 0; background: transparent; min-height: 40px; min-width: 0; width: 100%; }
 .workflow-inbox-item { display: flex; align-items: flex-start; gap: 12px; border: 0; padding: 12px; width: 100%; text-align: left; background: var(--surface); }
 .workflow-inbox-item:hover, .workflow-inbox-item.selected { background: var(--surface-2); }
-.workflow-inbox-item img, .workflow-thread-head img { width: 40px; aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
+.workflow-inbox-item img, .workflow-thread-head > img { width: 40px; aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
 .workflow-inbox-item > span { display: grid; justify-items: start; gap: 3px; min-width: 0; }
 .workflow-inbox-item .badge { margin-inline-start: 0; }
 .workflow-inbox-item > i { flex: none; width: 8px; height: 8px; margin: 8px 0 0 auto; border-radius: 50%; background: var(--blue); }
@@ -224,12 +224,14 @@ button.hotel-photo > img { display: block; width: 100%; height: 100%; object-fit
   dialog.hotel-gallery-dialog[open], dialog.hotel-gallery-dialog::backdrop { animation: none; }
 }
 
-.workflow-messenger { --thread-height: max(530px, calc(100dvh - 72px - var(--demo-bar-height, 44px) - 48px)); min-height: var(--thread-height); grid-template-columns: minmax(230px, 340px) minmax(0, 1fr); }
-.workflow-thread { height: var(--thread-height); background: #f5f6f8; }
+.workflow-messenger { --thread-height: max(905px, calc(100dvh - 72px - var(--demo-bar-height, 44px) - 48px)); min-height: var(--thread-height); grid-template-columns: minmax(230px, 340px) minmax(0, 1fr); }
+.workflow-thread { height: var(--thread-height); background: #f5f6f8; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.workflow-thread-searching { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .workflow-thread-head { min-height: 68px; padding: 12px 24px; }
 .workflow-thread-head h1 { font-family: var(--font-body); font-weight: 600; }
 .workflow-thread-head small { color: #00834a; }
-.workflow-thread-head .close { background: transparent; }
+.workflow-thread-head .close { display: grid; place-items: center; padding: 0; background: transparent; }
+.workflow-thread-head .workflow-mobile-back { display: none; }
 .workflow-inbox { padding: 12px; }
 .workflow-inbox .workflow-thread-search { margin: 0 0 4px; background: var(--surface-2); }
 .workflow-inbox-item { border-radius: 16px; }
@@ -279,13 +281,86 @@ button.hotel-photo > img { display: block; width: 100%; height: 100%; object-fit
   .workflow-messenger { grid-template-columns: minmax(0, 1fr); --thread-height: max(490px, calc(100dvh - 88px - var(--demo-bar-height, 44px) - 48px)); }
   .workflow-messenger .workflow-thread { height: var(--thread-height); }
   .workflow-thread-head, .workflow-thread-messages, .workflow-composer { padding-inline: 12px; }
+  .workflow-thread-head { gap: 8px; }
+  .workflow-thread-head .actions { gap: 0; }
+  .workflow-thread-head .close { width: 36px; }
   .workflow-route-art { min-height: 156px; }
   .thread-card-head { gap: 8px; }
 }
 .profile-initial { display: grid; place-items: center; background: var(--accent); color: var(--text); font-weight: 600; }
 .workflow-request-body .notification-success { background: #e4f7eb; color: #007740; }
 .workflow-request-body .notification-success .notification-copy { color: #24674a; }
-.workflow-comment > p { background: var(--surface-2); border-radius: 12px; padding: 8px 12px; }
-@media (min-width: 769px) and (min-height: 920px) {
-  .workflow-messenger { --thread-height: max(780px, calc(100dvh - 72px - var(--demo-bar-height, 44px) - 48px)); }
+
+
+.live-hero h1 { color: #1c1c1e; }
+.live-field .hero-field-icon { display: inline-block; flex: none; width: 20px; height: 20px; background: linear-gradient(145deg,#9ea1a8,#333338); mask: var(--hero-field-icon) center / contain no-repeat; }
+.hero-pin-icon { --hero-field-icon: url('/icons/hero-pin.svg'); }
+.hero-calendar-icon { --hero-field-icon: url('/icons/hero-calendar.svg'); }
+.live-field .hero-chevron-icon { --hero-field-icon: url('/icons/hero-chevron.svg'); width: 16px; height: 16px; vertical-align: middle; margin-left: 4px; background: linear-gradient(145deg,#6ea8ff,#335ced); }
+.live-popover .calendar-arrow, .live-popover .calendar-arrow:hover { background: transparent; border: 0; color: var(--text); }
+.live-times .chips { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; }
+.live-times .chip { padding-inline: 2px; min-width: 0; font-size: 13px; white-space: nowrap; }
+.live-times .chip[aria-pressed=true] { color: var(--text); background: var(--accent); }
+.live-popover { animation: hero-popover-in 200ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes hero-popover-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .live-popover { animation: workflow-fade 150ms ease-out both; } }
+.irina-avatar { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: #ffdd2d; color: #1c1c1e; font-weight: 600; }
+.demo-role .irina-avatar { width: 24px; height: 24px; font-size: 10px; }
+.trip-document-actions { display: flex; flex-wrap: nowrap; gap: 8px; }
+.trip-document-actions > .button { flex: 1 1 0; min-width: 0; padding-inline: 8px; }
+.trip-document-actions > .button:last-child { flex: 0 0 36px; width: 36px; padding: 0; }
+@media (max-width: 420px) { .trip-document-actions > .button { gap: 4px; padding-inline: 4px; font-size: 13px; } }
+
+.workflow-comment { display: grid; gap: 6px; }
+.workflow-comment-edit { padding: 0; border: 0; background: transparent; color: var(--blue); cursor: pointer; }
+.workflow-comment-edit:hover { text-decoration: underline; }
+.workflow-carrier-logo { width: 20px; height: 20px; object-fit: contain; }
+.selection-screen .screen-title h1, .rules-screen .screen-title h1 { font-size: 32px; line-height: 1.15; }
+.selection-screen .card h2 { font-size: 24px; line-height: 1.2; }
+.selection-screen .workflow-hotel-price > strong, .selection-screen .card-heading > strong { font-size: 28px; }
+.selection-screen .card-heading > strong { white-space: nowrap; }
+.selection-screen :is(.workflow-card-foot, .workflow-hotel-title, .workflow-comment) p { font-size: 15px; }
+.rules-screen .card-heading h2 { font-size: 20px; line-height: 1.2; }
+.rules-screen .card-heading small, .workflow-rule small { display: block; margin-top: 4px; }
+.rules-screen :is(.card, .workflow-rules-table) { overflow-wrap: anywhere; }
+.workflow-rules-table { background: var(--surface-2); border-radius: 16px; }
+.workflow-rules-table :is(td, th) { padding: 10px 16px; }
+.workflow-rules-table th { font-size: 13px; font-weight: 400; color: var(--text-2); }
+.workflow-rules-table td:last-child { white-space: nowrap; }
+.workflow-rules-table tr:last-child td { border-bottom: 0; }
+.workflow-rule-list { display: grid; }
+.workflow-rule { flex-wrap: nowrap; padding: 10px 0; }
+.workflow-rule + .workflow-rule { border-top: 1px solid var(--divider); }
+.workflow-rule i { background: #4bc575; width: 16px; height: 16px; border-radius: 50%; flex: none; margin-top: 3px; }
+.workflow-rule .tolerance { background: #ffdd2d; }
+.workflow-rule .warning { background: #ffad2e; }
+.workflow-rule .negative { background: #f64d46; }
+.workflow-grade-options { border-top: 1px solid var(--divider); padding-top: 8px; }
+.workflow-grade-options button { display: flex; width: 100%; justify-content: space-between; gap: 8px; border: 0; padding: 6px 0; background: transparent; color: var(--text-2); cursor: pointer; }
+.workflow-grade-options button[aria-pressed="true"], .workflow-grade-options button:hover { color: var(--text); }
+
+@keyframes workflow-route-arrive { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+@keyframes workflow-dialog-enter { from { opacity: 0; scale: .96; translate: 0 8px; } }
+@keyframes workflow-dialog-close { to { opacity: 0; scale: .98; } }
+@keyframes workflow-overlay-close { to { opacity: 0; } }
+.route-arrive { animation: workflow-route-arrive 320ms cubic-bezier(.22,1,.36,1) both; }
+.route-return { animation-name: workflow-fade; }
+html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
+dialog[open]:not(.hotel-gallery-dialog) { animation: workflow-dialog-enter 320ms cubic-bezier(.22,1,.36,1) both; }
+dialog[open]::backdrop { animation: workflow-fade 200ms ease-out both; }
+dialog[open][data-closing], dialog[open]:not(.hotel-gallery-dialog)[data-closing] { animation: workflow-dialog-close 160ms ease-in both; pointer-events: none; }
+dialog[open][data-closing]::backdrop { animation: workflow-overlay-close 200ms ease-in both; }
+@media (prefers-reduced-motion: reduce) {
+  .route-arrive, dialog[open]:not(.hotel-gallery-dialog), dialog.hotel-gallery-dialog[open] { animation: workflow-fade 150ms ease-out both; }
+  dialog[open][data-closing], dialog[open]:not(.hotel-gallery-dialog)[data-closing] { animation: workflow-overlay-close 150ms ease-in both; }
 }
+
+@media (max-width: 480px) {
+  body:has(.live-popover) .demo-bar { visibility: hidden; }
+  .live-search:has(.live-popover) { margin-bottom: 240px; }
+  .live-search:has(.calendar-grid) { margin-bottom: 380px; }
+  .live-popover :is(button, input) { scroll-margin-block-end: 72px; }
+}
+
+.live-field .live-field-value { display: flex; align-items: center; }
+.live-field-value > span:first-child { overflow: hidden; text-overflow: ellipsis; }

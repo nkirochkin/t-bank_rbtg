@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Icon } from '../components/ui';
+import { Icon, IrinaAvatar } from '../components/ui';
 import { scenarios, type Step } from './scenarios';
 
 const caseUrl = 'https://nkirochkin.ch/ru/projects/t-chemodany';
 const groups = [...new Set(scenarios.map(({ group }) => group))];
 type Scenario = typeof scenarios[number];
 
-export function DemoBar({ scenario, step, index, irina, completed, onGo, onAction, onReset }: {
+export function DemoBar({ scenario, step, index, irina, completed, onGo, onAction, onReset, free, switchRole }: {
+  free?: boolean; switchRole?: () => void;
   scenario: Scenario; step: Step; index: number; irina: boolean; completed: string[];
   onGo: (scenario: Scenario, index: number) => void; onAction: () => void; onReset: () => void;
 }) {
@@ -24,7 +25,7 @@ export function DemoBar({ scenario, step, index, irina, completed, onGo, onActio
   const listId = useId();
   const panelId = useId();
   const count = scenarios.indexOf(scenario);
-  const finished = index === scenario.steps.length - 1;
+  const finished = !free && index === scenario.steps.length - 1;
   const stepKey = scenario.id + ':' + index;
   const next = scenarios[count + 1];
 
@@ -92,17 +93,20 @@ export function DemoBar({ scenario, step, index, irina, completed, onGo, onActio
     onGo(target, targetIndex);
   }
 
-  return <div ref={panel} className={'demo-bar' + (expanded ? ' is-expanded' : '')} aria-label="Навигация по демо">
-    {finished && expanded && !menu && <div className="demo-mobile-complete">✓ Сценарий пройден</div>}
+  return <div ref={panel} className={'demo-bar' + (expanded ? ' is-expanded' : '') + (finished ? ' is-finished' : '') + (free ? ' is-free' : '')} aria-label="Навигация по демо">
+    {finished && expanded && !menu && <div className="demo-finished-notice">✓ Сценарий пройден</div>}
     {((hint && expanded && !menu) || roleNotice) && <div className="demo-hint" role="status" key={roleNotice ?? hint}>{roleNotice ?? hint}</div>}
     {menu && expanded && <section id={listId} className="demo-menu" aria-label="Сценарии демо">
+      {switchRole && <button className="demo-option" type="button" onClick={() => { setMenu(false); switchRole(); }}>
+        {irina ? 'К поездке Антона' : 'Ответить за Ирину'}
+      </button>}
       {groups.map((group) => <div key={group} className="demo-group">
         <h2>{group}</h2>
         {scenarios.filter((item) => item.group === group).map((item) =>
-          <button type="button" className="demo-option" key={item.id} aria-current={scenario.id === item.id ? 'step' : undefined}
+          <button type="button" className="demo-option" key={item.id} aria-current={!free && scenario.id === item.id ? 'step' : undefined}
             onClick={() => go(item, 0)}>
             <span className="demo-option-index">{completed.includes(item.id) ? <span aria-label="Пройден">✓</span> : scenarios.indexOf(item) + 1}</span>
-            <span>{item.title}<small>{scenario.id === item.id ? (index + 1) + ' / ' + item.steps.length : describeSteps(item.steps.length)}</small></span>
+            <span>{item.title}<small>{!free && scenario.id === item.id ? (index + 1) + ' / ' + item.steps.length : describeSteps(item.steps.length)}</small></span>
           </button>)}
       </div>)}
       <footer><button type="button" onClick={() => { setMenu(false); setHint(undefined); role.current?.focus(); onReset(); }}>Сбросить демо</button>
@@ -111,7 +115,7 @@ export function DemoBar({ scenario, step, index, irina, completed, onGo, onActio
     <div className="demo-panel">
       <button type="button" ref={role} className="demo-role" aria-expanded={expanded} aria-controls={panelId}
         aria-label={irina ? 'Ирина · сценарии и шаги' : 'Антон · сценарии и шаги'} onClick={toggle}>
-        <img src={irina ? '/art/manager-avatar.jpg' : '/art/avatar.jpg'} alt="" />
+        {irina ? <IrinaAvatar /> : <img src="/art/avatar.jpg" alt="" />}
         {irina ? 'Ирина' : 'Антон'}
         <Icon name="demo-chevron" className="demo-role-chevron" />
       </button>
@@ -119,16 +123,15 @@ export function DemoBar({ scenario, step, index, irina, completed, onGo, onActio
         <div className="demo-overflow"><div className="demo-controls">
           <button type="button" className="demo-scenario" ref={groupButton} aria-expanded={menu} aria-controls={menu ? listId : undefined}
             aria-label="Сценарии демо" onClick={() => setMenu(!menu)}>
-            <span>{count + 1} · {scenario.title}</span><Icon name="demo-chevron" />
+            <span>{free ? 'Свободный режим' : (count + 1) + ' · ' + scenario.title}</span><Icon name="demo-chevron" />
           </button>
-          <span className="demo-count" aria-label={'Шаг ' + (index + 1) + ' из ' + scenario.steps.length}>{index + 1} / {scenario.steps.length}</span>
-          {finished && <span className="demo-complete">✓ Сценарий пройден</span>}
-          <button type="button" className="demo-previous" disabled={index === 0} onClick={() => go(scenario, index - 1)} aria-label="Предыдущий шаг"><Icon name="demo-arrow-left" /></button>
-          {finished && !next ? <a className="demo-next" href={caseUrl}>Вернуться к кейсу</a> :
+          {!free && <span className="demo-count" aria-label={'Шаг ' + (index + 1) + ' из ' + scenario.steps.length}>{index + 1} / {scenario.steps.length}</span>}
+          {!free && <button type="button" className="demo-previous" disabled={index === 0} onClick={() => go(scenario, index - 1)} aria-label="Предыдущий шаг"><Icon name="demo-arrow-left" /></button>}
+          {free && !switchRole ? null : finished && !next ? <a className="demo-next" href={caseUrl}>Вернуться к кейсу</a> :
             <button type="button" className={'demo-next' + (step.ms && !finished ? ' demo-skip' : '')} onClick={() => {
               if (finished && next) { go(next, 0); return; }
               setHint(undefined);
-              onAction();
+              if (free) switchRole?.(); else onAction();
             }}>
               {finished ? 'Следующий сценарий' : step.ms ? 'Пропустить' : step.label ?? 'Дальше'}
               {(finished || step.ms) && <Icon name="demo-arrow-right" />}

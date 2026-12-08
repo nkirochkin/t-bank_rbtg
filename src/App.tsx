@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MotionConfig, useReducedMotion } from 'motion/react';
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { Header } from './components/ui';
 import { autoApprovalDelayMs, catalogForDates, createDemoTrip, demoNow, scenarioSeeds, users } from './domain/demo-data';
 import { calculateCosts } from './domain/policy';
@@ -83,6 +83,7 @@ export function App() {
   const selected = demo.trips.find((state) => state.trip.id === demo.id);
   const trip = selected?.trip;
   const path = router.pathname;
+  const navigationType = useNavigationType();
   const params = new URLSearchParams(router.search);
   const manager = path === '/manager' || path === '/approvals';
   const chat = manager || path === '/thread';
@@ -386,7 +387,7 @@ export function App() {
   const tripGuard = trip ? null : guarded;
   const inactive = trip?.status === 'returned' || trip?.status === 'draft';
   const review = selected && <ReviewScreen state={selected} dispatch={dispatch} error={error} send={send} />;
-  const journey = selected && <Journey state={selected} dispatch={dispatch} openManager={() => go('/approvals')} openChange={() => go('/change-dates')}
+  const journey = selected && <Journey state={selected} dispatch={dispatch} openChange={() => go('/change-dates')}
     openReview={() => go('/returned')} startTrip={startTrip} withdraw={withdraw} auto={demo.fixture !== 'returned'}
     editingDates={path === '/change-dates'} requestDates={requestDates} previewDates={(start, end) => quoteDates(start, end)?.totals} />;
   function thread(managerRole: boolean, cabinet = false) {
@@ -396,9 +397,15 @@ export function App() {
       onDeclinePrice={() => dispatch({ type: 'declinePriceDiff', alternatives: fallbackAlternatives.map((option) => ({ ...option, form: selected.trip.form })) }, 'irina')} />;
   }
 
+  function switchRole() {
+    go(manager ? '/status' : '/approvals');
+  }
+
+  const roleAvailable = Boolean(trip && !inactive && (manager || path === '/status' || path === '/in-trip'));
   return <MotionConfig reducedMotion="user">
     <Header hero={path === '/'} dissolving={leaving} manager={manager} onReset={() => { if (path === '/') setLeaving(false); }} />
     {error && path === '/change-dates' && <p className="container field-error" role="alert">{error}</p>}
+    <div key={path} className={navigationType === "POP" ? "route-arrive route-return" : "route-arrive"}>
     <Routes>
       <Route path="/" element={<SearchHero fields={demo.fields} onChange={(fields: SearchFields) => commit((value) => ({ ...value, fields }))} error={error} leaving={leaving} onSubmit={start} />} />
       <Route path="/loading" element={trip ? <LoadingScreen trip={trip} onDone={doneLoading} guided={Boolean(guide)} /> : guarded} />
@@ -420,7 +427,8 @@ export function App() {
       <Route path="/rules" element={<RulesScreen />} />
       <Route path="*" element={guarded} />
     </Routes>
-    <DemoBar scenario={guide?.scenario ?? scenarios[0]} step={guide?.step ?? { path: '/', label: 'Начать сценарий' }} index={guide?.index ?? 0}
+    </div>
+    <DemoBar scenario={guide?.scenario ?? scenarios[0]} step={guide?.step ?? { path, label: manager ? 'К поездке Антона' : 'Ответить за Ирину' }} free={!guide} switchRole={roleAvailable ? switchRole : undefined} index={guide?.index ?? 0}
       irina={manager} completed={completed} onGo={jump} onAction={advance} onReset={resetGuide} />
   </MotionConfig>;
 }

@@ -1,6 +1,6 @@
 :root {
   --font-body: Onest, Arial, sans-serif;
-  --font-heading: Geist, var(--font-body);
+  --font-heading: "Tinkoff Sans", Geist, var(--font-body);
 
   --bg-page: #f4f6f9;
   --surface: #fff;

@@ -39,8 +39,13 @@ async function submit() {
   await button('Отправить на согласование').click();
   await heading('На согласовании').waitFor();
 }
+async function actAsIrina() {
+  const role = page.getByRole('button', { name: 'Антон · сценарии и шаги' });
+  if (await role.getAttribute('aria-expanded') === 'false') await role.click();
+  await button('Ответить за Ирину').click();
+}
 async function approve() {
-  await button('Ответить за Ирину').first().click();
+  await actAsIrina();
   await button('Согласовать').click();
   await page.getByText('Поездка согласована', { exact: true }).waitFor();
   await go('/status');
@@ -58,7 +63,7 @@ async function editAndApproveDates() {
   await page.locator('.workflow-date-edit').waitFor({ state: 'hidden' });
   await heading('На согласовании').waitFor();
   assert.match(await page.locator('.workflow-journey-totals').innerText(), /25\s200\s₽/u);
-  await button('Ответить за Ирину').click();
+  await actAsIrina();
   await button('Согласовать перенос').click();
   await go('/status');
   await heading('Даты перенесли').waitFor();
@@ -83,7 +88,7 @@ try {
 
   await start('returned');
   await submit();
-  await button('Ответить за Ирину').click();
+  await actAsIrina();
   await page.locator('.workflow-request').getByRole('button', { name: 'Вернуть с комментарием' }).click();
   assert.equal(await page.locator('.workflow-composer strong').count(), 0);
   await page.getByRole('textbox', { name: 'Комментарий к возврату' }).fill('Возьми Azimut Бауман, остальное ок');
@@ -105,7 +110,7 @@ try {
   await page.getByLabel('Причина', { exact: true }).fill('Остановлюсь у коллеги');
   await button('Сохранить причину').click();
   await submit();
-  await button('Ответить за Ирину').click();
+  await actAsIrina();
   await page.locator('.workflow-request').getByText('Остановлюсь у коллеги', { exact: true }).waitFor();
   assert.match(await page.locator('.workflow-request').innerText(), /15\s600\s₽/u);
   await button('Согласовать').click();
@@ -158,7 +163,7 @@ try {
   await button('Отправить заявку Ирине').click();
   await heading('На согласовании').waitFor();
   await page.locator('.workflow-journey-totals').getByText(/Azimut Бауман/).waitFor();
-  await button('Ответить за Ирину').click();
+  await actAsIrina();
   await button('Согласовать изменение').click();
   await go('/status');
   await page.locator('.workflow-journey-totals').getByText(/Татарстан/).waitFor();
@@ -173,6 +178,7 @@ try {
     }
   }
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => sessionStorage.removeItem('t-chemodany-guide-expanded'));
   await go('/?scenario=in-limit&step=5');
   await page.waitForURL(/\/status\?scenario=in-limit&step=5/);
   const roleChip = page.getByRole('button', { name: /сценарии и шаги/i });
