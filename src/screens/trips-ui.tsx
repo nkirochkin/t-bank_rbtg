@@ -388,7 +388,7 @@ export function HotelsScreen({ trip, choose, mapOpen, mode = 'select', remove, r
     {mode === 'availability' ? <Breadcrumbs>{cityOf(trip).name}, {tripDates(trip)} <Icon name="separator" /> Замена отеля</Breadcrumbs>
       : <TripHeading title="Выберите отель" trip={trip} step={2} crumb="Выбор отеля" subtitle={cityOf(trip).name + ', ' + nightsLabel(trip.limits.nights) + ', ' + tripDates(trip) + '. Сначала ближайшие к месту встречи'} />}
     <div className="columns booking-columns"><div className="stack">
-      <div className="chips">{filters.map((name) => <Chip key={name} selected={name === filter} onClick={() => setFilter(name)}>{name}</Chip>)}</div>
+      <div className="chips hotel-filters">{filters.map((name) => <Chip key={name} selected={name === filter} onClick={() => setFilter(name)}>{name}</Chip>)}</div>
       {mode === 'availability' && <section className="card workflow-card-foot">
         <div className="card-heading"><IconTile name="hotel" /><div>
           <strong>{trip.hotel ? 'В ' + trip.hotel.name + ' закончились номера' : 'Отель закончился'}</strong>
