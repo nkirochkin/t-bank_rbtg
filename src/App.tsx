@@ -288,7 +288,7 @@ export function App() {
     const form = searchForm(current.fields);
     const result = buildTrip(form, { id: crypto.randomUUID(), grade: users.anton.grade, at: demoNow, catalog: catalogForDates(form) });
     if (!result.ok) {
-      setError(result.code === 'NO_FLIGHTS' ? 'На это время нет подходящих рейсов. Выберите другое время встречи.' : 'Проверьте даты поездки.');
+      setError(form.cityId !== 'kazan' ? 'В демо доступна поездка в Казань' : result.code === 'NO_FLIGHTS' ? 'На это время нет подходящих рейсов. Выберите другое время встречи.' : 'Проверьте даты поездки.');
       return;
     }
     if (guide?.step.build) {
