@@ -546,3 +546,8 @@ body:has(.workflow-messenger) .demo-bar { bottom: 88px; }
 .my-trip-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .my-trip-name .badge { margin-inline-start: 0; }
 .my-trip-foot small { color: var(--secondary); font-size: 14px; line-height: 20px; }
+
+/* Gone flight: notice right under it, nearest flights of the same day below */
+.workflow-flight-option { display: grid; gap: 8px; }
+.workflow-flight-option > .button { justify-self: end; }
+.workflow-flight-group { color: var(--secondary); font-size: 14px; font-weight: 500; margin-top: 4px; }

@@ -133,8 +133,8 @@ try {
   await page.getByText('Проверяем цены и места…', { exact: true }).waitFor();
   await page.getByText('Цена изменилась', { exact: true }).waitFor();
   await button('Проверить и отправить').click();
-  await page.getByText('Рейс закончился', { exact: true }).waitFor();
-  await button('Взять').click();
+  await page.getByText('Рейс 07:40 закончился', { exact: true }).waitFor();
+  await page.locator('.workflow-flight-option').getByRole('button', { name: 'Выбрать' }).first().click();
   await submit();
 
   await start('approve-price-diff');
