@@ -6,14 +6,14 @@ const caseUrl = 'https://nkirochkin.ch/ru/projects/t-chemodany';
 const groups = [...new Set(scenarios.map(({ group }) => group))];
 type Scenario = typeof scenarios[number];
 
-export function DemoBar({ scenario, step, index, irina, completed, onGo, onAction, onReset, free, switchRole }: {
-  free?: boolean; switchRole?: () => void;
+export function DemoBar({ scenario, step, index, irina, completed, onGo, onAction, onPrevious, onReset, free, switchRole, initiallyExpanded = false }: {
+  free?: boolean; switchRole?: () => void; initiallyExpanded?: boolean;
   scenario: Scenario; step: Step; index: number; irina: boolean; completed: string[];
-  onGo: (scenario: Scenario, index: number) => void; onAction: () => void; onReset: () => void;
+  onGo: (scenario: Scenario, index: number) => void; onAction?: () => void; onPrevious?: () => void; onReset: () => void;
 }) {
   const [expanded, setExpanded] = useState(() => {
-    try { return sessionStorage.getItem('t-chemodany-guide-expanded') === 'true'; }
-    catch { return false; }
+    try { const stored = sessionStorage.getItem('t-chemodany-guide-expanded'); return stored === null ? initiallyExpanded : stored === 'true'; }
+    catch { return initiallyExpanded; }
   });
   const [menu, setMenu] = useState(false);
   const [hint, setHint] = useState<string>();
@@ -40,10 +40,10 @@ export function DemoBar({ scenario, step, index, irina, completed, onGo, onActio
   }, []);
 
   useEffect(() => {
-    setHint(expanded ? step.hint : undefined);
+    setHint(expanded || step.showHintWhenCollapsed ? step.hint : undefined);
     const timer = window.setTimeout(() => setHint(undefined), 4000);
     return () => window.clearTimeout(timer);
-  }, [expanded, stepKey, step.hint]);
+  }, [expanded, stepKey, step.hint, step.showHintWhenCollapsed]);
 
   useEffect(() => {
     if (previousRole.current !== irina) {
@@ -93,9 +93,9 @@ export function DemoBar({ scenario, step, index, irina, completed, onGo, onActio
     onGo(target, targetIndex);
   }
 
-  return <div ref={panel} className={'demo-bar' + (expanded ? ' is-expanded' : '') + (finished ? ' is-finished' : '') + (free ? ' is-free' : '')} aria-label="Навигация по демо">
+  return <div ref={panel} className={'demo-bar' + (expanded ? ' is-expanded' : '') + (finished ? ' is-finished' : '') + (free ? ' is-free' : '') + (initiallyExpanded ? ' is-default-entry' : '')} aria-label="Навигация по демо">
     {finished && expanded && !menu && <div className="demo-finished-notice">✓ Сценарий пройден</div>}
-    {((hint && expanded && !menu) || roleNotice) && <div className="demo-hint" role="status" key={roleNotice ?? hint}>{roleNotice ?? hint}</div>}
+    {((hint && (expanded || step.showHintWhenCollapsed) && !menu) || roleNotice) && <div className="demo-hint" role="status" key={roleNotice ?? hint}>{roleNotice ?? hint}</div>}
     {menu && expanded && <section id={listId} className="demo-menu" aria-label="Сценарии демо">
       {switchRole && <button className="demo-option" type="button" onClick={() => { setMenu(false); switchRole(); }}>
         {irina ? 'К поездке Антона' : 'Ответить за Ирину'}
@@ -123,15 +123,15 @@ export function DemoBar({ scenario, step, index, irina, completed, onGo, onActio
         <div className="demo-overflow"><div className="demo-controls">
           <button type="button" className="demo-scenario" ref={groupButton} aria-expanded={menu} aria-controls={menu ? listId : undefined}
             aria-label="Сценарии демо" onClick={() => setMenu(!menu)}>
-            <span>{free ? 'Свободный режим' : (count + 1) + ' · ' + scenario.title}</span><Icon name="demo-chevron" />
+            <span>{free ? 'Свободный режим' : (count + 1) + ' · ' + scenario.title}</span><Icon name="demo-chevron" className="demo-scenario-chevron" /><Icon name="demo-list" className="demo-scenario-list" />
           </button>
           {!free && <span className="demo-count" aria-label={'Шаг ' + (index + 1) + ' из ' + scenario.steps.length}>{index + 1} / {scenario.steps.length}</span>}
-          {!free && <button type="button" className="demo-previous" disabled={index === 0} onClick={() => go(scenario, index - 1)} aria-label="Предыдущий шаг"><Icon name="demo-arrow-left" /></button>}
-          {free && !switchRole ? null : finished && !next ? <a className="demo-next" href={caseUrl}>Вернуться к кейсу</a> :
+          {!free && <button type="button" className="demo-previous" disabled={!onPrevious} onClick={() => { setHint(undefined); onPrevious?.(); }} aria-label="Предыдущий шаг"><Icon name="demo-arrow-left" /></button>}
+          {!finished && !onAction && !(free && switchRole) ? null : finished && !next ? <a className="demo-next" href={caseUrl}>Вернуться к кейсу</a> :
             <button type="button" className={'demo-next' + (step.ms && !finished ? ' demo-skip' : '')} onClick={() => {
               if (finished && next) { go(next, 0); return; }
               setHint(undefined);
-              if (free) switchRole?.(); else onAction();
+              if (free && switchRole) switchRole(); else onAction?.();
             }}>
               {finished ? 'Следующий сценарий' : step.ms ? 'Пропустить' : step.label ?? 'Дальше'}
               {(finished || step.ms) && <Icon name="demo-arrow-right" />}

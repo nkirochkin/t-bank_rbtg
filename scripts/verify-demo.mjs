@@ -20,7 +20,7 @@ const go = (path) => page.goto(root + path);
 async function start(scenario) {
   await go('/');
   await page.evaluate(() => sessionStorage.clear());
-  await go(scenario ? '/?scenario=' + scenario : '/');
+  await go(scenario ? '/?scenario=' + scenario : '/?manual=1');
   if (!scenario) {
     await page.getByRole('combobox', { name: 'Куда' }).fill('Каз');
     await page.getByRole('option', { name: /Казань/ }).click();
@@ -28,7 +28,7 @@ async function start(scenario) {
     await button('11:00').click();
     await heading('Казань, 2 декабря, к 11:00').waitFor();
   }
-  await button('Собрать поездку').click();
+  await page.getByRole('main').getByRole('button', { name: 'Собрать поездку', exact: true }).click();
   await heading('Собираем поездку').waitFor();
   await heading('Поездка в Казань собрана').waitFor();
 }
@@ -42,11 +42,12 @@ async function submit() {
 async function actAsIrina() {
   const role = page.getByRole('button', { name: 'Антон · сценарии и шаги' });
   if (await role.getAttribute('aria-expanded') === 'false') await role.click();
-  await button('Ответить за Ирину').click();
+  await button('Сценарии демо').click();
+  await page.getByRole('region', { name: 'Сценарии демо' }).getByRole('button', { name: 'Ответить за Ирину', exact: true }).click();
 }
 async function approve() {
   await actAsIrina();
-  await button('Согласовать').click();
+  await page.locator('.workflow-thread').getByRole('button', { name: 'Согласовать', exact: true }).click();
   await page.getByText('Поездка согласована', { exact: true }).waitFor();
   await go('/status');
 }
@@ -113,7 +114,7 @@ try {
   await actAsIrina();
   await page.locator('.workflow-request').getByText('Остановлюсь у коллеги', { exact: true }).waitFor();
   assert.match(await page.locator('.workflow-request').innerText(), /15\s600\s₽/u);
-  await button('Согласовать').click();
+  await page.locator('.workflow-thread').getByRole('button', { name: 'Согласовать', exact: true }).click();
   await go('/status');
   await link('Добавить отель').click();
   await page.locator('.hotel-card').filter({ hasText: 'Azimut' }).getByRole('button', { name: 'Выбрать', exact: true }).click();
@@ -207,7 +208,7 @@ try {
   assert.ok(bar && Math.abs(bar.x - 12) < 1 && Math.abs(bar.width - 351) < 1);
   await button('Сценарии демо').click();
   await button('Сбросить демо').click();
-  await heading('Куда поедем?').waitFor();
+  await page.waitForURL(/scenario=check-prices&step=1$/);
 
   let verifiedLinks = 0;
   for (const width of [1440, 375]) {
@@ -236,7 +237,14 @@ try {
   await gallery.getByText('1 / 5', { exact: true }).waitFor();
   await page.keyboard.press('Escape');
   await gallery.waitFor({ state: 'hidden' });
-  await page.getByRole('link', { name: 'На карте', exact: true }).click();
+  const beforeMap = page.url();
+  await button('На карте').click();
+  const map = page.getByRole('dialog', { name: 'Azimut Бауман' });
+  await map.getByText('Пунктир: 16 мин до офиса').waitFor();
+  await page.keyboard.press('Escape');
+  await map.waitFor({ state: 'hidden' });
+  assert.equal(page.url(), beforeMap);
+  await go('/hotels');
   await heading('Выберите отель').waitFor();
   await page.getByRole('button', { name: 'Фото отеля «Suvar Studio»' }).click();
   await page.getByRole('dialog', { name: 'Suvar Studio' }).getByText('1 / 1', { exact: true }).waitFor();

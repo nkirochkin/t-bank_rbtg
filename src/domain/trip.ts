@@ -70,7 +70,7 @@ function event(
 ) {
   const history = [...state.history, { at: context.at, actor: context.actor, type, before: state.trip, after: trip, note: message?.text }];
   const messages = message ? [...state.messages, {
-    ...message, id: `${trip.threadId}-${history.length}`, event: type, threadId: trip.threadId,
+    ...message, id: `${trip.id}-${history.length}`, event: type, threadId: trip.threadId,
     at: context.at, readBy: [message.from],
   }] : state.messages;
   return { trip, history, messages };
@@ -94,7 +94,7 @@ export function buildTrip(
   const limits = calculateLimits(city, nightsBetween(form, city, flights.flightOut.arriveAt), grade);
   const itinerary = { form, ...flights, hotel: limits.nights ? pickHotel(catalog.hotels, city, limits) : undefined };
   const trip: Trip = {
-    ...itinerary, id, threadId: 'trip-' + id, employeeId: 'anton', approverId: 'irina',
+    ...itinerary, id, threadId: tripThreadId('anton', 'irina'), employeeId: 'anton', approverId: 'irina',
     grade, limits, ...calculateCosts(itinerary, limits), status: 'draft',
   };
   return { ok: true, state: { trip, history: [{ at, actor: 'anton', type: 'buildTrip', after: trip }], messages: [] } };
@@ -341,4 +341,8 @@ export function applyAction(state: TripState, action: Action, context: Context):
       return fail('INVALID_ACTION');
     }
   }
+}
+
+export function tripThreadId(employeeId: string, approverId: string) {
+  return `${employeeId}-${approverId}`;
 }

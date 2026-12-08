@@ -7,6 +7,7 @@ export type Step = {
   path: string;
   label?: string;
   hint?: string;
+  showHintWhenCollapsed?: boolean;
   ms?: number;
   commands?: readonly Command[];
   build?: boolean;
@@ -22,7 +23,7 @@ const ready: Step = { path: '/trip', label: 'Проверить' };
 const review: Step = { path: '/review', label: 'Отправить', hint: 'Отправьте заявку, её получит Ирина', commands: [[{ type: 'submit' }]] };
 const waiting: Step = { path: '/status', label: 'Ответить' };
 const waitingAuto: Step = {
-  path: '/status', ms: 12000, hint: 'Демо: через 12 секунд Ирина согласует сама', commands: [[{ type: 'approve' }, 'irina']],
+  path: '/status', ms: 12000, hint: 'Через 12 секунд Ирина согласует заявку', showHintWhenCollapsed: true, commands: [[{ type: 'approve' }, 'irina']],
 };
 const approve: Command = [{ type: 'approve' }, 'irina'];
 const begin: Command = [{ type: 'beginPurchase' }, 'bot'];
@@ -40,7 +41,7 @@ const replacementHotel = demoCatalog.hotels.find((hotel) => hotel.id === 'tatars
 const editor = createDemoTrip().trip;
 const priceCheck = scenarioSeeds['check-prices'];
 
-export const scenarios: readonly Scenario[] = [
+const scenarioList: readonly Scenario[] = [
   { id: 'in-limit', group: 'Бриф', title: 'Основной путь', steps: [
     hero, loading, ready, review, waitingAuto,
     { path: '/approvals', label: 'К поездке', hint: 'Ирина согласовала поездку', commands: [begin, book, travel] },
@@ -111,11 +112,21 @@ export const scenarios: readonly Scenario[] = [
   ] },
 ];
 
-export function runStep(step: Step, state?: TripState): TripState | undefined {
-  let next = step.build ? createDemoTrip() : state;
+const groupOrder = ['Разработчик', 'Продакт', 'Юрист', 'Бриф'];
+export const scenarios = groupOrder.flatMap((group) => scenarioList.filter((scenario) => scenario.group === group));
+export const mainScenario = scenarios.find(({ id }) => id === 'in-limit')!;
+
+export function scenarioEventTime(type: Action['type'], previousAt = demoNow) {
+  const planned = type === 'submit' ? '2026-11-28T14:32:00+03:00'
+    : type === 'approve' ? '2026-11-28T14:40:00+03:00' : demoNow;
+  return new Date(Math.max(Date.parse(planned), Date.parse(previousAt) + 60_000)).toISOString();
+}
+
+export function runStep(step: Step, state?: TripState, built?: TripState): TripState | undefined {
+  let next = step.build ? built ?? createDemoTrip() : state;
   if (!next) return next;
   for (const [action, actor = 'anton'] of step.commands ?? []) {
-    const result = applyAction(next, action, { actor, at: demoNow, catalog: catalogForDates(next.trip.form) });
+    const result = applyAction(next, action, { actor, at: scenarioEventTime(action.type, next.history.at(-1)?.at), catalog: catalogForDates(next.trip.form) });
     if (!result.ok && result.code !== 'OPTION_GONE') {
       throw new Error(action.type + ': ' + result.code);
     }
@@ -143,4 +154,16 @@ export function stepUrl(scenario: Scenario, index: number) {
   params.set('scenario', scenario.id);
   params.set('step', String(index + 1));
   return path + '?' + params.toString();
+}
+
+export function manualMainStep(path: string, trip: TripState['trip'] | undefined, hasDestination: boolean) {
+  if (path === '/' && hasDestination) return 0;
+  if (!trip) return undefined;
+  if (path === '/loading') return 1;
+  if (path === '/trip' && trip.status === 'draft') return 2;
+  if (path === '/review' && trip.status === 'draft') return 3;
+  if (path === '/status' && trip.status === 'pending_approval') return 4;
+  if (path === '/approvals' || path === '/manager') return 5;
+  if (path === '/status' && ['approved', 'purchasing', 'tickets_ready'].includes(trip.status)) return 5;
+  if (path === '/in-trip' && trip.status === 'in_trip') return 6;
 }

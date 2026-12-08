@@ -11,7 +11,7 @@ export function IrinaAvatar({ className = '' }: { className?: string }) {
   return <span aria-hidden="true" className={'irina-avatar ' + className}>ИС</span>;
 }
 
-export function Header({ hero = false, manager = false, dissolving = false, onReset }: { hero?: boolean; manager?: boolean; dissolving?: boolean; onReset: () => void }) {
+export function Header({ hero = false, manager = false, tripSection = false, dissolving = false, onReset }: { hero?: boolean; manager?: boolean; tripSection?: boolean; dissolving?: boolean; onReset: () => void }) {
   return (
     <header className={'header' + (hero ? ' header-hero' : '') + (dissolving ? ' header-dissolving' : '')}>
       <Link to={manager ? '/approvals' : '/'} className="brand" onClick={onReset}>
@@ -19,7 +19,7 @@ export function Header({ hero = false, manager = false, dissolving = false, onRe
       </Link>
       <nav aria-label="Основная навигация">
         {manager ? <NavLink to="/approvals">Согласования</NavLink> : <NavLink to="/" end onClick={onReset}>Новая поездка</NavLink>}
-        <NavLink to="/trips">Мои поездки</NavLink>
+        {tripSection && !manager ? <Link to="/trips" aria-current="page">Мои поездки</Link> : <NavLink to="/trips">Мои поездки</NavLink>}
         <NavLink to="/rules">Правила</NavLink>
       </nav>
       <div className="profile">
@@ -47,8 +47,8 @@ export function Button({
   </button>;
 }
 
-export function ButtonLink({ to, tone = 'secondary', children }: { to: string; tone?: Tone; children: ReactNode }) {
-  return <Link className={'button ' + tone} to={to}>{children}</Link>;
+export function ButtonLink({ to, tone = 'secondary', icon, children }: { to: string; tone?: Tone; icon?: string; children: ReactNode }) {
+  return <Link className={'button ' + tone} to={to}>{icon && <Icon name={icon} />}{children}</Link>;
 }
 
 type NoticeTone = 'info' | 'warning' | 'success' | 'negative';
@@ -93,7 +93,7 @@ export function IconTile({ name }: { name: string }) {
   return <span className="icon-tile"><Icon name={name} /></span>;
 }
 
-export function Modal({ title, children, onClose, className }: { title: string; children: ReactNode; onClose: () => void; className?: string }) {
+export function Modal({ title, children, onClose, className, footer }: { title: string; children: ReactNode; onClose: () => void; className?: string; footer?: (close: () => void) => ReactNode }) {
   const headingId = useId();
   const { dialog, close } = useDialog(onClose);
 
@@ -101,6 +101,7 @@ export function Modal({ title, children, onClose, className }: { title: string; 
     <div className="modal-body">
       <div className="modal-heading"><h2 id={headingId}>{title}</h2><button className="close" type="button" onClick={close} aria-label="Закрыть">×</button></div>
       {children}
+      {footer?.(close)}
     </div>
   </dialog>;
 }
@@ -116,13 +117,13 @@ export function Checkbox({ checked, onChange, children }: { checked: boolean; on
   </label>;
 }
 
-export function Disclosure({ title, description, icon, children }: {
-  title: string; description: string; icon?: string; children: ReactNode;
+export function Disclosure({ title, description, icon, children, className }: {
+  title: string; description: string; icon?: string; children: ReactNode; className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const reduce = useReducedMotion();
   const id = useId();
-  return <section className="card accordion">
+  return <section className={["card", "accordion", className].filter(Boolean).join(" ")}>
     <button className="accordion-toggle" type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
       {icon && <IconTile name={icon} />}
       <span><strong>{title}</strong><small>{description}</small></span><Icon name="chevron" className="accordion-chevron" />

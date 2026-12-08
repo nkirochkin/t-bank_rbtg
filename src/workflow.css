@@ -87,7 +87,7 @@
 .workflow-invalid-chips .chip { box-shadow: inset 0 0 0 1px var(--error-border); }
 .workflow-map-target { scroll-margin-top: 88px; }
 .hotel-photo-empty { display: grid; place-items: center; background: var(--surface-2); }
-.workflow-history { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+
 .workflow-date-edit { padding: 16px; background: var(--surface-2); border-radius: var(--radius-lg); }
 .workflow-journey-totals .detail-row > .close { margin-left: auto; }
 .workflow-rules-table { width: 100%; border-collapse: collapse; }
@@ -232,9 +232,9 @@ button.hotel-photo > img { display: block; width: 100%; height: 100%; object-fit
 .workflow-thread-head small { color: #00834a; }
 .workflow-thread-head .close { display: grid; place-items: center; padding: 0; background: transparent; }
 .workflow-thread-head .workflow-mobile-back { display: none; }
-.workflow-inbox { padding: 12px; }
+.workflow-inbox { padding: 16px; }
 .workflow-inbox .workflow-thread-search { margin: 0 0 4px; background: var(--surface-2); }
-.workflow-inbox-item { border-radius: 16px; }
+.workflow-inbox-item { border-radius: 12px; }
 .workflow-inbox-item .badge { padding: 1px 6px; font-size: 11px; }
 .workflow-inbox-item > .thread-inbox-meta { margin-left: auto; justify-items: end; flex: none; }
 .thread-inbox-meta b { display: grid; place-items: center; min-width: 18px; height: 18px; padding-inline: 3px; border-radius: 10px; background: var(--accent); color: var(--text); font-size: 10px; }
@@ -339,19 +339,16 @@ button.hotel-photo > img { display: block; width: 100%; height: 100%; object-fit
 .workflow-grade-options button { display: flex; width: 100%; justify-content: space-between; gap: 8px; border: 0; padding: 6px 0; background: transparent; color: var(--text-2); cursor: pointer; }
 .workflow-grade-options button[aria-pressed="true"], .workflow-grade-options button:hover { color: var(--text); }
 
-@keyframes workflow-route-arrive { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 @keyframes workflow-dialog-enter { from { opacity: 0; scale: .96; translate: 0 8px; } }
 @keyframes workflow-dialog-close { to { opacity: 0; scale: .98; } }
 @keyframes workflow-overlay-close { to { opacity: 0; } }
-.route-arrive { animation: workflow-route-arrive 320ms cubic-bezier(.22,1,.36,1) both; }
-.route-return { animation-name: workflow-fade; }
 html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 dialog[open]:not(.hotel-gallery-dialog) { animation: workflow-dialog-enter 320ms cubic-bezier(.22,1,.36,1) both; }
 dialog[open]::backdrop { animation: workflow-fade 200ms ease-out both; }
 dialog[open][data-closing], dialog[open]:not(.hotel-gallery-dialog)[data-closing] { animation: workflow-dialog-close 160ms ease-in both; pointer-events: none; }
 dialog[open][data-closing]::backdrop { animation: workflow-overlay-close 200ms ease-in both; }
 @media (prefers-reduced-motion: reduce) {
-  .route-arrive, dialog[open]:not(.hotel-gallery-dialog), dialog.hotel-gallery-dialog[open] { animation: workflow-fade 150ms ease-out both; }
+  dialog[open]:not(.hotel-gallery-dialog), dialog.hotel-gallery-dialog[open] { animation: workflow-fade 150ms ease-out both; }
   dialog[open][data-closing], dialog[open]:not(.hotel-gallery-dialog)[data-closing] { animation: workflow-overlay-close 150ms ease-in both; }
 }
 
@@ -364,3 +361,77 @@ dialog[open][data-closing]::backdrop { animation: workflow-overlay-close 200ms e
 
 .live-field .live-field-value { display: flex; align-items: center; }
 .live-field-value > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+
+.live-hero h1 { min-height: 1.2em; }
+.live-limit[data-hidden="true"] { opacity: 0; pointer-events: none; visibility: hidden; animation: none; }
+.live-popover [role="option"] { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.live-popover [role="option"] small { display: block; }
+.live-popover [role="option"] > .icon { width: 16px; height: 16px; }
+.live-times .chip[aria-pressed=false] { background: #f4f6fa; }
+.live-times .chip[aria-pressed=true]:hover { background: #ffdd2d; }
+.review-screen .screen-title h1 { font-size: 32px; }
+.review-itinerary .card-heading h2 { font: 500 17px/22px var(--font-body); }
+.review-itinerary .card-heading small { font-size: 14px; }
+.journey-crossfade { display: grid; min-width: 0; }
+.journey-crossfade > div { grid-area: 1 / 1; }
+.journey-step-marker { transition: background-color 240ms ease, border-color 240ms ease; }
+.journey-step-marker path { stroke-dasharray: 1; animation: journey-check 240ms ease-out both; }
+@keyframes journey-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (max-width: 560px) {
+  .live-hero h1 { min-height: 2.7em; }
+  .live-limit-separator { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey-step-marker path { animation: none; }
+}
+
+.workflow-inbox-item > .irina-avatar { place-items: center; }
+.workflow-inbox-item > .icon-tile { place-items: center; }
+.workflow-inbox-item > img { flex: 0 0 40px; }
+.workflow-inbox-item > .thread-inbox-meta small { white-space: nowrap; }
+.workflow-inbox-item > span:not(.thread-inbox-meta) { overflow-wrap: anywhere; }
+.workflow-inbox-item { color: inherit; }
+.workflow-journey-totals .detail-row > .close { display: grid; place-items: center; padding: 0; width: 40px; height: 40px; }
+.workflow-journey-totals .detail-row > .close .icon, .icon-tile > .icon { width: 20px; height: 20px; }
+.thread-cost-row .icon-tile { width: 40px; height: 40px; }
+.journey-chat-link { color: var(--blue); justify-self: start; }
+
+.hotel-map-dialog { width: min(840px, calc(100% - 32px)); max-height: calc(100dvh - 32px); }
+.hotel-map-dialog .hotel-map, .hotel-map-dialog .map-placeholder { width: 100%; height: clamp(250px, 52dvh, 500px); min-height: 0; aspect-ratio: auto; border-radius: 16px; }
+.hotel-map-dialog footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+
+.trip-terms .accordion-toggle { display: grid; grid-template-columns: 40px minmax(0, 1fr) 20px; gap: 12px; }
+.trip-terms .accordion-toggle strong { font-size: 15px; font-weight: 500; line-height: 20px; }
+.trip-terms .accordion-toggle small { margin-top: 2px; font-size: 13px; line-height: 18px; }
+
+.workflow-history { list-style: none; margin: 0; padding: 0 0 0 18px; display: grid; gap: 16px; }
+.workflow-history li { position: relative; display: grid; gap: 4px; padding-left: 16px; }
+.workflow-history li::before, .workflow-history li:not(:last-child)::after { content: ''; position: absolute; }
+.workflow-history li::before { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; left: -4px; top: 16px; }
+.workflow-history li:not(:last-child)::after { width: 1px; background: var(--divider); top: 27px; bottom: -27px; left: 0; }
+.history-actor { display: flex; align-items: center; gap: 8px; }
+.history-actor > img, .history-actor > .irina-avatar, .history-actor > .icon-tile { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+.history-actor > div { display: grid; }
+.history-actor time, .history-diff > span { color: var(--text-2); }
+.history-diff { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.my-trip-list > h2 { font: 500 15px/21px var(--font-body); color: var(--text-2); }
+.my-trip-stepper { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); list-style: none; margin: 0; padding: 0; }
+.my-trip-stepper li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text-2); font-size: clamp(9px, 1.15vw, 13px); text-align: center; }
+.my-trip-stepper li > span { display: grid; place-items: center; position: relative; z-index: 1; color: var(--text); width: 22px; height: 22px; border: 1px solid #d5deeb; border-radius: 50%; background: var(--surface); }
+.my-trip-stepper li:not(:last-child)::after { content: ''; position: absolute; height: 1px; background: var(--divider); top: 11px; left: 50%; width: 100%; }
+.my-trip-stepper li[data-step="done"]::after, .my-trip-stepper li[data-step="done"] > span { background: #39bf95; }
+.my-trip-stepper li[data-step="done"] > span { border-color: transparent; color: #fff; }
+.my-trip-stepper li[data-step="current"] > span { border-color: transparent; background: var(--accent); }
+
+.route-arrive :is(.columns, .my-trip-list) > :is(.card, .stack) > .card,
+.route-arrive .my-trip-list > .card { animation: route-card-appear 320ms cubic-bezier(.22,1,.36,1) both; }
+.route-arrive :is(.columns, .my-trip-list) > :is(.card, .stack) > .card:nth-child(2),
+.route-arrive .my-trip-list > .card:nth-child(3) { animation-delay: 60ms; }
+.route-arrive :is(.columns, .my-trip-list) > :is(.card, .stack) > .card:nth-child(n+3),
+.route-arrive .my-trip-list > .card:nth-child(n+4) { animation-delay: 120ms; }
+.route-arrive .columns > .stack > .card:nth-child(n+4) { animation-delay: 180ms; }
+@keyframes route-card-appear { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .route-arrive .columns > .stack > .card, .route-arrive .my-trip-list > .card { animation: workflow-fade 150ms ease-out both; }
+}

@@ -15,8 +15,8 @@ setWorkerUrl(mapWorkerUrl);
 const minZoom = 12;
 const maxZoom = 19;
 
-export function HotelMap({ markers, selected, onSelect }: {
-  markers: Hotel[]; selected: string | null; onSelect: (id: string) => void;
+export function HotelMap({ markers, selected, onSelect, inDialog = false }: {
+  markers: Hotel[]; selected: string | null; onSelect: (id: string) => void; inDialog?: boolean;
 }) {
   const surface = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map>(null);
@@ -47,11 +47,12 @@ export function HotelMap({ markers, selected, onSelect }: {
     const walkZone = L.geoJSON(tenMinuteZone, {
       interactive: false,
       style: { className: 'walking-zone', color: '#198864', weight: 2, dashArray: '5 5', fillOpacity: .15 },
-    }).addTo(map);
+    });
+    if (!inDialog) walkZone.addTo(map);
     map.createPane('walking-route').style.zIndex = '410';
     route.current = L.geoJSON(undefined, {
       interactive: false, pane: 'walking-route',
-      style: { className: 'walking-route', color: '#2769df', weight: 4, opacity: .9 },
+      style: { className: 'walking-route', color: '#2769df', weight: 4, opacity: .9, dashArray: inDialog ? '6 6' : undefined },
     }).addTo(map);
 
     const image = document.createElement('img');
@@ -114,7 +115,7 @@ export function HotelMap({ markers, selected, onSelect }: {
       frame.current = null;
       route.current = null;
     };
-  }, []);
+  }, [inDialog]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -142,6 +143,6 @@ export function HotelMap({ markers, selected, onSelect }: {
       </button>
     </div>
     {tileError && <p className="map-status" role="status">Подложка карты временно недоступна</p>}
-    <small className="map-legend">Пунктир: 10 мин от офиса</small>
+    {!inDialog && <small className="map-legend">Пунктир: 10 мин от офиса</small>}
   </section>;
 }
