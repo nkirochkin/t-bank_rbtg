@@ -17,6 +17,21 @@ test('every one-based URL restores its exact step and every sequence can be repl
   assert.equal(readScenario('?scenario=invalid&step=1'), undefined);
 });
 
+test('every pending manager decision has a 12-second demo answer', () => {
+  for (const scenario of scenarios) {
+    for (const [index, step] of scenario.steps.entries()) {
+      const state = replay(scenario, index);
+      if (!state?.trip.pending) continue;
+      assert.equal(step.ms, 12000, scenario.id + ':' + index);
+      assert.match(step.hint, /^Через 12 секунд Ирина /);
+      assert.equal(step.showHintWhenCollapsed, true);
+      const decision = step.waitForManager ? scenario.steps[index + 1] : step;
+      assert.equal(decision.commands[0][1], 'irina');
+      assert.equal(runStep(decision, state).trip.pending, undefined);
+    }
+  }
+});
+
 test('direct links restore intermediate states for both roles', () => {
   const scenario = (id) => scenarios.find((item) => item.id === id);
   assert.equal(replay(scenario('in-limit'), 4).trip.status, 'pending_approval');
