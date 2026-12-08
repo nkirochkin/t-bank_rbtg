@@ -25,7 +25,10 @@ test('direct links restore intermediate states for both roles', () => {
   assert.equal(replay(scenario('returned'), 3).trip.status, 'returned');
   assert.equal(replay(scenario('no-hotel'), 3).trip.noHotelReason, undefined);
   assert.equal(replay(scenario('no-hotel'), 5).trip.noHotelReason, 'other');
-  assert.equal(replay(scenario('check-prices'), 4).trip.alternatives.length, 1);
+  const priceCheck = replay(scenario('check-prices'), 4).trip;
+  assert.equal(priceCheck.alternatives.length, 3);
+  assert.ok(priceCheck.alternatives.every((option) => option.flightBack === priceCheck.flightBack && option.hotel === priceCheck.hotel));
+  assert.equal(new Set(priceCheck.alternatives.map((option) => option.flightOut.departAt)).size, 3);
   assert.equal(replay(scenario('approve-price-diff'), 2).trip.pending.kind, 'approve_price_diff');
   assert.equal(replay(scenario('replace-hotel'), 3).trip.pending.kind, 'approve_change');
 });
