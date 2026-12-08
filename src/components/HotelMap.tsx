@@ -93,7 +93,7 @@ export function HotelMap({ markers, selected, onSelect, inDialog = false }: {
       for (const hotel of hotels) bounds.extend(hotel.walk.position);
       map.fitBounds(bounds, { paddingTopLeft: [40, 35], paddingBottomRight: [40, 53], maxZoom: 16, animate: false });
     };
-    map.on('zoomend', () => setZoom(map.getZoom()));
+    map.on('zoomend', () => { try { setZoom(map.getZoom()); } catch { /* map already removed */ } });
     frame.current();
     setZoom(map.getZoom());
 
