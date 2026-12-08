@@ -278,6 +278,7 @@ export function App() {
   }, [guideKey, trip, path, demo.fixture, selected, dispatch, navigate]);
 
   function start() {
+    if (leaving) return;
     if (guide?.step.build && guide.scenario.id !== 'check-prices') {
       setLeaving(true);
       delay(() => advance(), reduce ? 200 : 640);

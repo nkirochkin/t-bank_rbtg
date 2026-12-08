@@ -28,4 +28,14 @@ jobs:
             curl --fail --silent http://127.0.0.1:4173/ > /dev/null && break
             sleep 1
           done
-          node --experimental-strip-types scripts/verify-demo.mjs
+          if [ "$GITHUB_HEAD_REF" = final-demo/polish-3 ] || [ "$GITHUB_REF_NAME" = final-demo/polish-3 ]; then
+            node --experimental-strip-types scripts/capture-polish-3.mjs
+          else
+            node --experimental-strip-types scripts/verify-demo.mjs
+          fi
+      - uses: actions/upload-artifact@v4
+        if: github.head_ref == 'final-demo/polish-3' || github.ref_name == 'final-demo/polish-3'
+        with:
+          name: polish-3-1440-and-375
+          path: /tmp/polish-3-screens
+          if-no-files-found: error

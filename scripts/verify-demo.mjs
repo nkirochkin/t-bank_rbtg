@@ -20,7 +20,7 @@ const go = (path) => page.goto(root + path);
 async function start(scenario) {
   await go('/');
   await page.evaluate(() => sessionStorage.clear());
-  await go(scenario ? '/?scenario=' + scenario : '/');
+  await go(scenario ? '/?scenario=' + scenario : '/?manual=1');
   if (!scenario) {
     await page.getByRole('combobox', { name: 'Куда' }).fill('Каз');
     await page.getByRole('option', { name: /Казань/ }).click();
@@ -208,7 +208,7 @@ try {
   assert.ok(bar && Math.abs(bar.x - 12) < 1 && Math.abs(bar.width - 351) < 1);
   await button('Сценарии демо').click();
   await button('Сбросить демо').click();
-  await heading('Куда поедем?').waitFor();
+  await page.waitForURL(/scenario=check-prices&step=1$/);
 
   let verifiedLinks = 0;
   for (const width of [1440, 375]) {
@@ -237,7 +237,14 @@ try {
   await gallery.getByText('1 / 5', { exact: true }).waitFor();
   await page.keyboard.press('Escape');
   await gallery.waitFor({ state: 'hidden' });
-  await page.getByRole('link', { name: 'На карте', exact: true }).click();
+  const beforeMap = page.url();
+  await button('На карте').click();
+  const map = page.getByRole('dialog', { name: 'Azimut Бауман' });
+  await map.getByText('Пунктир: 16 мин до офиса').waitFor();
+  await page.keyboard.press('Escape');
+  await map.waitFor({ state: 'hidden' });
+  assert.equal(page.url(), beforeMap);
+  await go('/hotels');
   await heading('Выберите отель').waitFor();
   await page.getByRole('button', { name: 'Фото отеля «Suvar Studio»' }).click();
   await page.getByRole('dialog', { name: 'Suvar Studio' }).getByText('1 / 1', { exact: true }).waitFor();
