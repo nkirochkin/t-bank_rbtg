@@ -6,24 +6,24 @@ export function Icon({ name, className = '' }: { name: string; className?: strin
   return <img alt="" className={'icon ' + className} src={'/icons/' + name + '.svg'} />;
 }
 
-export function Header({ hero = false, onReset }: { hero?: boolean; onReset: () => void }) {
-  const reduce = useReducedMotion();
+export function Header({ hero = false, manager = false, dissolving = false, onReset }: { hero?: boolean; manager?: boolean; dissolving?: boolean; onReset: () => void }) {
   return (
-    <motion.header initial={hero && !reduce ? { opacity: 0, y: -12 } : false} animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduce ? 0 : .55, ease: 'easeOut' }} className={'header' + (hero ? ' header-hero' : '')}>
-      <Link to="/" className="brand" onClick={onReset}>
+    <header className={'header' + (hero ? ' header-hero' : '') + (dissolving ? ' header-dissolving' : '')}>
+      <Link to={manager ? '/approvals' : '/'} className="brand" onClick={onReset}>
         <span className="brand-mark"><Icon name="briefcase" /></span>Т-Чемоданы
       </Link>
       <nav aria-label="Основная навигация">
-        <NavLink to="/" end onClick={onReset}>Новая поездка</NavLink>
-        <NavLink to="/trips">Мои поездки</NavLink>
-        <NavLink to="/rules">Правила</NavLink>
+        {manager ? <NavLink to="/approvals">Согласования</NavLink> : <>
+          <NavLink to="/" end onClick={onReset}>Новая поездка</NavLink>
+          <NavLink to="/trips">Мои поездки</NavLink>
+          <NavLink to="/rules">Правила</NavLink>
+        </>}
       </nav>
       <div className="profile">
-        <div><strong>Антон Мекрюгоров</strong><small>Продуктовый дизайнер</small></div>
-        <span className="profile-avatar"><img src="/art/avatar.jpg" alt="" width="40" height="40" /></span>
+        <div><strong>{manager ? 'Ирина Соколова' : 'Антон Мекрюгоров'}</strong><small>{manager ? 'Руководитель дизайна' : 'Продуктовый дизайнер'}</small></div>
+        <span className="profile-avatar"><img src={manager ? '/art/manager-avatar.jpg' : '/art/avatar.jpg'} alt="" width="40" height="40" /></span>
       </div>
-    </motion.header>
+    </header>
   );
 }
 
@@ -47,6 +47,30 @@ export function ButtonLink({ to, tone = 'secondary', children }: { to: string; t
   return <Link className={'button ' + tone} to={to}>{children}</Link>;
 }
 
+type NoticeTone = 'info' | 'warning' | 'success' | 'negative';
+
+export function Notification({ tone, title, children, action }: {
+  tone: NoticeTone; title: string; children?: ReactNode; action?: ReactNode;
+}) {
+  return <section className={'notification notification-' + tone}>
+    <Icon name={'notice-' + tone} />
+    <div><strong>{title}</strong>{children && <div className="notification-copy">{children}</div>}</div>
+    {action && <div className="notification-action">{action}</div>}
+  </section>;
+}
+
+export function Badge({ tone = 'neutral', children }: { tone?: NoticeTone | 'neutral'; children: ReactNode }) {
+  return <span className={'badge badge-' + tone}>{children}</span>;
+}
+
+export function TripTotal({ booking, perDiem, total }: { booking: string; perDiem: string; total: string }) {
+  return <dl className="trip-total">
+    <div><dt>Бронь</dt><dd>{booking}</dd></div>
+    <div><dt>Суточные</dt><dd>{perDiem}</dd></div>
+    <div><dt>Поездка</dt><dd>{total}</dd></div>
+  </dl>;
+}
+
 export function Breadcrumbs({ children }: { children: ReactNode }) {
   return <nav className="breadcrumbs" aria-label="Хлебные крошки"><Link to="/trips">Поездки</Link><Icon name="separator" /><span>{children}</span></nav>;
 }
@@ -63,16 +87,6 @@ export function Banner({ image, title, caption, light = false }: { image: string
 
 export function IconTile({ name }: { name: string }) {
   return <span className="icon-tile"><Icon name={name} /></span>;
-}
-
-export function RoleSwitch({ manager, employeePath = '/status' }: { manager?: boolean; employeePath?: string }) {
-  return <nav className="role-switch" aria-label="Вид в демо">
-    <span>Вид в демо</span>
-    <div>
-      <Link to={employeePath} aria-current={manager ? undefined : 'page'}>Антон</Link>
-      <Link to="/manager" aria-current={manager ? 'page' : undefined}>Ирина</Link>
-    </div>
-  </nav>;
 }
 
 export function Modal({ title, children, onClose, className }: { title: string; children: ReactNode; onClose: () => void; className?: string }) {
@@ -125,10 +139,4 @@ export function Disclosure({ title, description, icon, children }: {
       </AnimatePresence>
     </div>
   </section>;
-}
-
-export function Terms() {
-  return <Disclosure icon="doc" title="Условия командировки" description="Как считаются лимиты и суточные, что делать, если планы поменялись">
-    На билеты можно потратить до 18 000 ₽, на отель до 5 000 ₽ за ночь. Суточные составляют 700 ₽ в день. Если выберете вариант дороже лимита, приложите причину для руководителя.
-  </Disclosure>;
 }
