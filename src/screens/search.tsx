@@ -168,14 +168,14 @@ export function SearchHero({ fields, onChange, onSubmit, leaving, error }: {
   </main>;
 }
 
-export function LoadingScreen({ trip, onDone }: { trip: Trip; onDone: () => void }) {
+export function LoadingScreen({ trip, onDone, guided = false }: { trip: Trip; onDone: () => void; guided?: boolean }) {
   const [step, setStep] = useState(0);
   const city = catalogForDates(trip.form).cities.find((entry) => entry.id === trip.form.cityId);
   useEffect(() => {
     const timers = [540, 1150, 1780, 2280].map((delay, index) => window.setTimeout(() => setStep(index + 1), delay));
-    const done = window.setTimeout(onDone, 2500);
+    const done = guided ? undefined : window.setTimeout(onDone, 2500);
     return () => { timers.forEach(window.clearTimeout); window.clearTimeout(done); };
-  }, [onDone]);
+  }, [onDone, guided]);
   const stages = [
     ['Нашли рейсы на даты поездки', 'Москва ⇄ ' + city?.name + ', прямые'],
     ['Оставили те, что успевают к встрече', trip.form.cityId === 'kazan' ? 'Прилёт до 09:45, вылет после 18:00' : 'С учётом времени дороги от аэропорта'],
