@@ -58,7 +58,7 @@ const scenarioList: readonly Scenario[] = [
     { path: '/returned', label: 'Отправить снова', commands: [[{ type: 'resubmit' }]] }, done,
   ] },
   { id: 'change-dates', group: 'Юрист', title: 'Перенос дат', steps: [
-    { ...hero, commands: [[{ type: 'submit' }], approve] },
+    { ...hero, commands: [[{ type: 'submit' }], approve, begin] },
     { path: '/status', label: 'Изменить даты' },
     { path: '/change-dates', label: 'Отправить заявку', hint: 'Пока Ирина не ответила, поездка остаётся прежней', commands: [[{ type: 'requestChange', changeType: 'dates', after: scenarioSeeds['change-dates'].after, reason: 'Встречу перенесли на четверг' }]] },
     { path: '/approvals', label: 'Согласовать перенос', commands: [[{ type: 'approveChange' }, 'irina']] }, done,

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { Header } from './components/ui';
-import { autoApprovalDelayMs, catalogForDates, createDemoTrip, demoNow, scenarioSeeds, users } from './domain/demo-data';
+import { autoApprovalDelayMs, catalogForDates, createDemoTrip, dateChangeSurcharge, demoNow, scenarioSeeds, users } from './domain/demo-data';
 import { calculateCosts } from './domain/policy';
 import { loadVersioned, storeVersioned } from './domain/store';
 import { applyAction, buildTrip, type Action, type Result } from './domain/trip';
@@ -374,7 +374,7 @@ export function App() {
     const result = buildTrip(form, { id: trip.id, grade: trip.grade, at: demoNow, catalog: catalogForDates(form) });
     if (!result.ok) return;
     const { flightOut, flightBack, limits } = result.state.trip;
-    const after: Itinerary = { form, flightOut, flightBack: flightBack && { ...flightBack, price: flightBack.price + 1800 }, hotel: trip.hotel };
+    const after: Itinerary = { form, flightOut, flightBack: flightBack && { ...flightBack, price: flightBack.price + dateChangeSurcharge }, hotel: trip.hotel };
     return { after, totals: calculateCosts(after, limits).totals };
   }
 
@@ -412,9 +412,12 @@ export function App() {
   const tripGuard = trip ? null : guarded;
   const inactive = trip?.status === 'returned' || trip?.status === 'draft';
   const review = selected && <ReviewScreen state={selected} dispatch={dispatch} error={error} send={send} />;
-  const journey = selected && <Journey state={selected} dispatch={dispatch} openChange={() => go('/change-dates')}
+  const guidedDateChange = guide?.step.commands?.[0]?.[0];
+  const dateDraft = guidedDateChange?.type === 'requestChange' && guidedDateChange.changeType === 'dates'
+    ? guidedDateChange : undefined;
+  const journey = selected && <Journey state={selected} dateDraft={dateDraft} dispatch={dispatch} openChange={() => go('/change-dates')}
     openReview={() => go('/returned')} startTrip={startTrip} withdraw={withdraw}
-    editingDates={path === '/change-dates'} requestDates={requestDates} previewDates={(start, end) => quoteDates(start, end)?.totals} />;
+    editingDates={path === '/change-dates'} dateError={error} requestDates={requestDates} previewDates={(start, end) => quoteDates(start, end)?.totals} />;
   function thread(managerRole: boolean, cabinet = false) {
     return <Thread key={String(managerRole)} inbox={demo.trips.filter((item) => item.messages.length > 0)}
       manager={managerRole} cabinet={cabinet} dialog={params.get('dialog') === 'support' ? 'support' : 'irina'}
@@ -452,7 +455,6 @@ export function App() {
   return <MotionConfig reducedMotion="user">
     <Header tripSection={Boolean(trip && trip.status !== 'draft' && ['/status', '/in-trip', '/returned', '/change-dates', '/thread', '/hotels', '/booking-options'].includes(path))}
       hero={path === '/'} dissolving={leaving} manager={manager} onReset={() => { if (path === '/') setLeaving(false); }} />
-    {error && path === '/change-dates' && <p className="container field-error" role="alert">{error}</p>}
     <AnimatePresence initial={false} mode="wait">
     <motion.div key={path} className="route-arrive"
       initial={{ opacity: 0, y: reduce || navigationType === 'POP' ? 0 : 8 }}

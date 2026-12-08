@@ -4,6 +4,9 @@ import type { Flight, Grade, Hotel, NoHotelReason, TripForm } from './types.ts';
 
 export const autoApprovalDelayMs = 12_000;
 export const airline = 'Аэрофлот';
+export const dateChangeFee = 900;
+// The demo quote includes both the fare difference and the exchange fee.
+export const dateChangeSurcharge = 900 + dateChangeFee;
 export const demoNow = '2026-11-28T10:00:00+03:00';
 export const users = {
   anton: { role: 'employee', name: 'Антон Мекрюгоров', grade: 'specialist' as Grade, homeCity: 'Москва', managerId: 'irina' },
@@ -127,7 +130,7 @@ const shiftFlight = (entry: Flight, surcharge = 0): Flight => ({
 });
 const movedTrip = {
   ...original, form: { ...defaultForm, meetingAt: nextDay(defaultForm.meetingAt), backAt: nextDay(defaultForm.backAt) },
-  flightOut: shiftFlight(out), flightBack: shiftFlight(back, 1800),
+  flightOut: shiftFlight(out), flightBack: shiftFlight(back, dateChangeSurcharge),
 };
 
 export const scenarioSeeds = {
