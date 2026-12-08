@@ -1,0 +1,114 @@
+:root { --demo-bar-height: 44px; }
+body { padding-bottom: calc(var(--demo-bar-height) + 48px); }
+.demo-bar {
+  position: fixed;
+  z-index: 20;
+  right: 24px;
+  bottom: 24px;
+  max-width: min(580px, calc(100vw - 48px));
+  display: grid;
+  color: #fff;
+  font: 500 14px/20px var(--font-body);
+  --demo-background: rgb(28 28 30 / 94%);
+  --demo-outline: rgb(255 255 255 / 20%);
+}
+.demo-bar button { border: 0; color: inherit; }
+.demo-bar button:focus-visible, .demo-bar a:focus-visible { outline: 2px solid #ffdd2d; outline-offset: -2px; }
+.demo-panel {
+  display: flex;
+  align-items: center;
+  position: relative;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 18px;
+  background: var(--demo-background);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 20%);
+  overflow: clip;
+  transform-origin: right;
+}
+.demo-role { flex: none; min-height: 36px; display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 6px; border-radius: 12px; background: rgb(255 255 255 / 8%); white-space: nowrap; }
+.demo-role:hover { background: rgb(255 255 255 / 14%); }
+.demo-role img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+.demo-role .demo-role-chevron { width: 16px; height: 16px; transform: rotate(90deg); }
+.is-expanded .demo-role .demo-role-chevron { transform: rotate(-90deg); }
+.demo-expand { display: grid; grid-template-columns: 0fr; min-width: 0; transition: grid-template-columns 480ms cubic-bezier(.22, 1, .36, 1); }
+.is-expanded .demo-expand { grid-template-columns: 1fr; }
+.demo-overflow { min-width: 0; overflow: clip; }
+.demo-controls { display: flex; align-items: center; gap: 6px; padding-inline-start: 6px; opacity: 0; transition: opacity 160ms ease; }
+.is-expanded .demo-controls { opacity: 1; transition-delay: 100ms; }
+.demo-scenario { display: flex; align-items: center; gap: 4px; background: transparent; padding: 6px 4px 6px 8px; min-height: 36px; border-radius: 12px; min-width: 24px; }
+.demo-scenario span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 160px; }
+.demo-scenario .icon, .demo-next .icon { width: 16px; height: 16px; }
+.demo-scenario:hover, .demo-scenario[aria-expanded="true"] { background: rgb(255 255 255 / 8%); }
+.demo-count { white-space: nowrap; color: rgb(255 255 255 / 74%); padding-inline: 3px; font-variant-numeric: tabular-nums; }
+.demo-complete { white-space: nowrap; font-size: 12px; color: #c4f9d5; }
+.demo-previous, .demo-next { flex: none; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 6px 10px; white-space: nowrap; border-radius: 12px; }
+.demo-bar .demo-previous { padding: 6px; min-width: 36px; background: transparent; border: 1px solid var(--demo-outline); }
+.demo-previous:disabled { opacity: .4; cursor: default; }
+.demo-bar .demo-next { background: var(--accent); color: var(--text); }
+.demo-next:hover { filter: brightness(.95); }
+.demo-bar .demo-skip { background: white; }
+.demo-progress { position: absolute; inset: auto 0 0; height: 2px; background: var(--accent); transform-origin: left; animation: demo-time linear both; pointer-events: none; }
+@keyframes demo-time { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.demo-hint, .demo-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  max-width: min(380px, calc(100vw - 24px));
+  padding: 8px 12px;
+  width: max-content;
+  border-radius: 12px;
+  background: var(--demo-background);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+  animation: demo-enter 200ms ease-out both;
+}
+.demo-hint { pointer-events: none; }
+@keyframes demo-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.demo-menu { width: min(360px, calc(100vw - 24px)); max-height: min(65dvh, 590px); overflow: auto; overscroll-behavior: contain; padding: 8px; }
+.demo-group { display: grid; gap: 2px; }
+.demo-group h2 { font: 600 11px/16px var(--font-body); text-transform: uppercase; letter-spacing: .06em; padding: 8px 8px 4px; color: rgb(255 255 255 / 66%); }
+.demo-option { display: flex; gap: 8px; align-items: center; text-align: left; background: none; border-radius: 10px; width: 100%; padding: 6px 8px; }
+.demo-option[aria-current], .demo-option:hover { background: rgb(255 255 255 / 10%); }
+.demo-option-index { width: 22px; text-align: center; color: #ffdd2d; flex: none; }
+.demo-option small { display: block; color: rgb(255 255 255 / 66%); }
+.demo-menu footer { display: flex; justify-content: space-between; gap: 8px; padding: 6px 4px 0; border-top: 1px solid var(--demo-outline); margin-top: 6px; }
+.demo-menu footer button, .demo-menu footer a { background: none; color: white; padding: 6px 4px; }
+@media (max-width: 767px) {
+  .demo-bar { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+  .demo-panel { justify-content: flex-end; }
+  .is-expanded .demo-expand { flex: 1; }
+  .demo-count, .demo-scenario span { display: none; }
+  .demo-scenario { margin-inline-end: auto; padding-inline: 7px; }
+  .demo-complete { position: absolute; clip-path: inset(50%); }
+}
+@media (max-width: 380px) {
+  .demo-controls { gap: 4px; padding-inline-start: 4px; }
+  .demo-next { font-size: 12px; padding-inline: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .demo-expand, .demo-controls { transition-duration: 150ms; transition-property: opacity; }
+  .demo-hint, .demo-menu { animation: demo-fade 150ms ease-out both; }
+  @keyframes demo-fade { from { opacity: 0; } to { opacity: 1; } }
+}
+.is-expanded .demo-panel { padding: 8px; }
+@media (min-width: 768px) {
+  .demo-controls { gap: 12px; padding-inline-start: 12px; }
+  .demo-next { padding-inline: 14px; }
+}
+.demo-skip > .icon, .demo-next > .icon { filter: brightness(0); }
+.demo-mobile-complete { display: none; }
+@media (max-width: 767px) {
+  .demo-mobile-complete {
+    display: block;
+    position: absolute;
+    bottom: calc(100% + 8px);
+    right: 0;
+    padding: 6px 10px;
+    border-radius: 12px;
+    color: #c4f9d5;
+    background: var(--demo-background);
+  }
+  .demo-mobile-complete:has(+ .demo-hint) { visibility: hidden; }
+}

@@ -167,6 +167,37 @@ try {
       assert.ok(overflow <= 1, path + ' overflows by ' + overflow + ' px at ' + width + ' px');
     }
   }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await go('/?scenario=in-limit&step=5');
+  await page.waitForURL(/\/status\?scenario=in-limit&step=5/);
+  const roleChip = page.getByRole('button', { name: /сценарии и шаги/i });
+  assert.equal(await roleChip.getAttribute('aria-expanded'), 'false');
+  await roleChip.hover();
+  assert.equal(await roleChip.getAttribute('aria-expanded'), 'false');
+  await roleChip.click();
+  await button('Пропустить').click();
+  await page.waitForURL(/\/approvals\?scenario=in-limit&step=6/);
+  await page.getByRole('status').getByText(/Теперь вы Ирина/).waitFor();
+  await page.reload();
+  await page.getByText('Поездка согласована', { exact: true }).waitFor();
+  await button('К поездке').click();
+  await heading('Вы в поездке').waitFor();
+  await button('Следующий сценарий').waitFor();
+  await button('Предыдущий шаг').click();
+  await page.waitForURL(/step=6$/);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await button('Сценарии демо').click();
+  await page.getByRole('region', { name: 'Сценарии демо' }).getByText('Поездка без отеля').click();
+  await page.waitForURL(/scenario=no-hotel&step=1/);
+  await go('/?scenario=no-hotel&step=4');
+  await page.getByText('Выберите причину, чтобы отправить заявку', { exact: true }).waitFor();
+  const bar = await page.locator('.demo-bar').boundingBox();
+  assert.ok(bar && Math.abs(bar.x - 12) < 1 && Math.abs(bar.width - 351) < 1);
+  await button('Сценарии демо').click();
+  await button('Сбросить демо').click();
+  await heading('Куда поедем?').waitFor();
+
   assert.deepEqual(errors, []);
   console.log('Search, approval, returned trip, no hotel, pricing, availability and date changes verified.');
 } finally {
